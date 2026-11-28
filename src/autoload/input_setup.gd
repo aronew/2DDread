@@ -30,8 +30,7 @@ func _enter_tree() -> void:
 	_joy("ability_1", [JOY_BUTTON_X])
 	_key("ability_2", [KEY_E])
 	_joy("ability_2", [JOY_BUTTON_Y])
-	_mouse("melee", MOUSE_BUTTON_RIGHT)      # Hellfire Saber
-	_key("melee", [KEY_V])
+	_mouse("melee", MOUSE_BUTTON_RIGHT)      # Hellfire Saber (V is the graphics quality now)
 	_joy("melee", [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER])
 	_key("interact", [KEY_E])                 # hub only (E is the seeker swarm in a fight)
 	_joy("interact", [JOY_BUTTON_Y])
@@ -49,7 +48,7 @@ func _enter_tree() -> void:
 	_joy("weapon_next", [JOY_BUTTON_DPAD_RIGHT])
 	_joy("weapon_prev", [JOY_BUTTON_DPAD_LEFT])
 	_key("debug_toggle", [KEY_F3])
-	_key("graphics_cycle", [KEY_F4])
+	_key("graphics_cycle", [KEY_V])      # owner, 2026-11-28: was F4
 
 
 func _ensure(action: String) -> void:

@@ -24,7 +24,7 @@ enemies for health, and build around behaviour-changing legendaries.
 | Move | WASD | Left stick |
 | Aim | Mouse (soft-locks onto enemies under the cursor) | Right stick (aim assist) |
 | Fire weapon | LMB | RT |
-| Hellfire Saber: tap / hold for the combo, right after a dash for a dash-slash | RMB / V | B / RB |
+| Hellfire Saber: tap / hold for the combo, right after a dash for a dash-slash | RMB | B / RB |
 | Dash (i-frames, 2 charges) | Space / Shift | A / LB |
 | Shock Nova | Q | X |
 | Seeker Swarm (in the hub: talk / use a station) | E | Y |
@@ -34,7 +34,7 @@ enemies for health, and build around behaviour-changing legendaries.
 | Inventory, attributes | Tab / I | Back |
 | Pause | Esc | Start |
 | Debug / performance overlay | F3 | — |
-| Cycle graphics preset (Low / Medium / High) | F4 | — |
+| Cycle graphics preset (Low / Medium / High) | V | — |
 
 ## What's in the slice
 
@@ -203,7 +203,7 @@ Rooms you can pass to `--start`: `temple`, `sanctum`, `altar`, `gallery`, `under
 
 ## Performance & graphics presets
 
-F4 cycles **Low / Medium / High** (saved to `user://settings.cfg`). On first launch the game picks
+V cycles **Low / Medium / High** (saved to `user://settings.cfg`). On first launch the game picks
 Low for integrated GPUs and Medium otherwise, and steps down automatically (up to twice) if the frame
 rate stays under ~45 FPS. F3 shows FPS, frame/script time, draw calls, video memory and the GPU name.
 
