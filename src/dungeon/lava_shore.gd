@@ -15,10 +15,14 @@ var _faces: Array = []     # [a, b, h_a, h_b] in screen space (top edge points a
 var _seams: Array = []     # [a, b]
 var _shore_g: Array = []   # ground points on the shore, for embers
 var _ember_t := 0.0
+var sea: Polygon2D           # the lava itself: a quad in the world under the islands
+var _sea_mat: ShaderMaterial
+var _sea_t := 0.0
 
 
 func setup(d: Dungeon) -> void:
 	z_index = -21
+	_make_sea(d)
 	var n := 0
 	for c in d.floor_kind:
 		if d.bridges.has(c):
@@ -41,12 +45,38 @@ func setup(d: Dungeon) -> void:
 	queue_redraw()
 
 
+## The lava sea: one big quad covering the level and a wide margin, drawn under everything
+## (paint guides keep it black: SOL paints the lava black so the game's own shows).
+func _make_sea(d: Dungeon) -> void:
+	var lo := Vector2(1e9, 1e9)
+	var hi := Vector2(-1e9, -1e9)
+	for c in d.floor_kind:
+		var s := Iso.to_screen(Iso.cell_center(c))
+		lo = Vector2(minf(lo.x, s.x), minf(lo.y, s.y))
+		hi = Vector2(maxf(hi.x, s.x), maxf(hi.y, s.y))
+	lo -= Vector2(4000, 3000)
+	hi += Vector2(4000, 3000)
+	sea = Polygon2D.new()
+	sea.polygon = PackedVector2Array([lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)])
+	sea.z_as_relative = false
+	sea.z_index = -25
+	_sea_mat = ShaderMaterial.new()
+	_sea_mat.shader = preload("res://src/vfx/shaders/lava_sea.gdshader")
+	_sea_mat.set_shader_parameter("noise_tex", preload("res://src/vfx/fog_noise.tres"))
+	_sea_mat.set_shader_parameter("quality", 2 if Game.preset != "low" else 1)
+	sea.material = _sea_mat
+	sea.visible = not OS.get_cmdline_user_args().has("--paint-guide")
+	add_child(sea)
+
+
 ## Ragged cliffs: the face depth varies along the shore (the same at a shared corner).
 func _depth(t: Vector2) -> float:
 	return FACE_H * (0.75 + 0.5 * fposmod(sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453, 1.0))
 
 
 func _process(dt: float) -> void:
+	_sea_t += dt
+	_sea_mat.set_shader_parameter("time_s", _sea_t)
 	_ember_t -= dt
 	if _ember_t > 0.0 or _shore_g.is_empty() or Game.camera == null:
 		return

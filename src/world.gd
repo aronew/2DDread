@@ -20,7 +20,6 @@ var post: PostFX
 var portal: ExitPortal
 var hub: Hub                 # the hub's stations and figures, when the level is the hub
 var level_kind := "temple"   # a shore ("temple", "phlegethon"), "hub" (The Last Obol) or "test"
-var _lava_mat: ShaderMaterial
 var _lava := false
 
 ## The shores the ferry sails to: title, the extra depths of difficulty, and what unlocks
@@ -142,9 +141,6 @@ func _setup_background() -> void:
 	_bg_mat.set_shader_parameter("noise_tex", preload("res://src/vfx/fog_noise.tres"))
 	layer.add_child(rect)
 	_bg_rect = rect
-	_lava_mat = ShaderMaterial.new()
-	_lava_mat.shader = preload("res://src/vfx/shaders/lava_sea.gdshader")
-	_lava_mat.set_shader_parameter("noise_tex", preload("res://src/vfx/fog_noise.tres"))
 
 
 func build_level() -> void:
@@ -174,7 +170,7 @@ func build_level() -> void:
 	dungeon.fly_margin = 3 if _lava else 0
 	dungeon.build(layout["map"], entities, decals)
 	if _bg_rect:
-		_bg_rect.material = _lava_mat if _lava and not OS.get_cmdline_user_args().has("--paint-guide") else null
+		_bg_rect.material = null   # the lava sea lives in the world now (LavaShore.sea)
 	if _lava:
 		# the lava shore: every void is the lava sea (no soul-fire pits), island cliffs glow,
 		# and the temple kit is tinted to ashen rock until the shore is painted
@@ -231,6 +227,10 @@ func build_level() -> void:
 	director.name = "Director"
 	level_root.add_child(director)
 	director.setup(layout["rooms"], dungeon, self)
+	if not Game.in_hub and not OS.get_cmdline_user_args().has("--paint-guide"):
+		var guide := PathGuide.new()
+		guide.name = "PathGuide"
+		level_root.add_child(guide)
 	hub = null
 	if level_kind == "hub":
 		hub = Hub.new()
@@ -342,9 +342,8 @@ func apply_graphics() -> void:
 	_env.glow_bloom = 0.02 if full else 0.0
 	var bg: int = g["bg"]
 	# black beyond the temple's walls; the lava sea under the Phlegethon's islands
-	_bg_rect.material = _lava_mat if _lava and not OS.get_cmdline_user_args().has("--paint-guide") else null
+	_bg_rect.material = null   # the lava sea lives in the world now (LavaShore.sea)
 	_bg_mat.set_shader_parameter("quality", bg)
-	_lava_mat.set_shader_parameter("quality", bg)
 	if post:
 		post.set_full(g["post"])
 	var lv: int = g["lights"]

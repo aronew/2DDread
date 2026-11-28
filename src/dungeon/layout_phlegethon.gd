@@ -121,7 +121,7 @@ const ROOMS := [
 	},
 	{
 		# 3: a crossroads of three islands; each wing wakes in turn
-		"id": "crossroads", "name": "THE BURNING CROSSROADS", "rect": [44, 34, 81, 44], "lock": false,
+		"id": "crossroads", "optional": true, "name": "THE BURNING CROSSROADS", "rect": [44, 34, 81, 44], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["cinder", 4, {"area": [54, 34, 64, 44]}], ["hoplite", 1, {"area": [54, 34, 64, 44]}]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["votary", 2, {"area": [68, 35, 81, 44]}], ["cinder", 3, {"area": [68, 35, 81, 44]}], ["amphora", 1, {"area": [68, 35, 81, 44]}]], "far": true, "nests": true},
@@ -141,7 +141,7 @@ const ROOMS := [
 	},
 	{
 		# 5: a dead end: the molten vault, guarded by a frenzied elite; the best chest on the shore
-		"id": "vault", "name": "THE MOLTEN VAULT", "rect": [31, 52, 42, 63], "lock": false,
+		"id": "vault", "optional": true, "name": "THE MOLTEN VAULT", "rect": [31, 52, 42, 63], "lock": false,
 		"beats": [
 			{"trigger": "enter_delay", "delay": 0.8, "spawn": [["talos", 1, {"elite": ["frenzied"]}], ["cinder", 4], ["amphora", 1]], "far": true},
 		],

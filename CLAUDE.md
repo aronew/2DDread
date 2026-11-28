@@ -78,8 +78,10 @@ follows it there. `tools/rooms/paint_coverage.py LAYOUT` lists walkable cells no
 covers: only the ossuary-court causeway is left (SOL painted it off the map's line), drawn
 in kit tiles tinted to dark ash (`Dungeon.floor_tint`). How it differs from the
 temple: no `ENCLOSE` walls and no soul-fire pits; every void is the **lava sea**
-(`lava_sea.gdshader` on the background layer, anchored to the ground plane; black in paint
-guides), `LavaShore` (`src/dungeon/lava_shore.gd`) draws ragged basalt cliffs glowing
+(`lava_sea.gdshader` on a big quad in the world under the islands, `LavaShore.sea`, z -25,
+so it can't slide against the islands when the camera leads or shakes; the owner found the
+first, screen-space version "moves weird", 2026-11-28; it now drifts slowly one way like a
+river, orange with dark red currents, after their mockup; hidden in paint guides), `LavaShore` (`src/dungeon/lava_shore.gd`) draws ragged basalt cliffs glowing
 orange where the floor drops into it, a hot seam on every shore, warm lights and embers,
 lone spaces inside a room are sinkholes onto the lava, causeways are plain floor with
 cliffs on both sides, `Dungeon.fly_margin` (3) keeps flyers within reach of the shore, and
@@ -90,6 +92,13 @@ temple's portal (`Meta.shores`), and the ferry lists it. Nine paint guides
 (`docs/paint_guides/phl_*`), prompt in the paint guide README: SOL paints the lava pure
 black so the game's moving lava shows. The bot clears the whole shore (about 5 minutes at
 level 1).
+
+**Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
+between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
+BFS over walkable cells) leads toward `EncounterDirector.next_goal()`: the first room in
+layout order that isn't cleared, skipping side branches marked `"optional": true` in
+`ROOMS` (the Phlegethon's crossroads and vault), then the open exit portal; the HUD says
+"NEXT ◆ ROOM NAME" under the controls line. Gold, never red. On every shore, not the hub.
 
 **The story so far (owner approved 2026-11-28):** the gunslinger sold his soul for the
 blessed Hellfire revolvers, then walked into the underworld, guns drawn, to take it back.
