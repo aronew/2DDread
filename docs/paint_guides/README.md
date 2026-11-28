@@ -289,6 +289,98 @@ few pixels were patched with the step beside them.) Both are in `LayoutTemple.PA
 the lower one last. A repainted `stair_01` that includes the gallery's right end
 (columns 76-77: amphorae by the back wall, a fire urn near the edge) would finish the room.
 
+## Prompt for SOL: the second shore, the Phlegethon (river of fire)
+
+Nine guides, one painting each (rooms 3 and 4 of the owner's sketch are too wide for one
+frame, so they have two):
+
+| Guide | Room | `--look` | `--zoom` |
+|---|---|---|---|
+| `phl_ashfall` | 1 the Ashfall Landing | 60,7.5 | 0.6 |
+| `phl_ossuary` | 2 the Giant's Ossuary | 60,22.5 | 0.5 |
+| `phl_crossroads_west` | 3 the Burning Crossroads, west wing and centre | 52,39.5 | 0.52 |
+| `phl_crossroads_east` | 3 the Burning Crossroads, east wing | 72,39.5 | 0.55 |
+| `phl_gauntlet_court` | 4 the Cinder Gauntlet, the court | 36.5,21.5 | 0.58 |
+| `phl_gauntlet_hall` | 4 the Cinder Gauntlet, the colonnade | 36.5,40 | 0.52 |
+| `phl_vault` | 5 the Molten Vault | 36.5,57.5 | 0.6 |
+| `phl_forgegate` | 6 the Forge Gate | 23,37.5 | 0.6 |
+| `phl_throne` | 7 the Throne of Cinders | 8,37.5 | 0.56 |
+
+Attach the room's `phl_*_lines.png` (image 1), the owner's lava mockup
+`docs/concept/mockup_03_phlegethon_lava.webp` (image 2, the style AND the content) and the
+room's `phl_*_guide.png` (image 3). Use the temple prompt above, with "in the exact style of
+image 2", and this list:
+
+> What things are:
+> - Islands of ashen purple-grey rock floating in a sea of lava, deep in the underworld.
+>   The flat grey areas are the islands' floors: big worn cobbles and old paving, ash and
+>   cinders in the cracks, a few cracked slabs. Keep the open floor calm and readable.
+> - The orange-lit edges dropping off the islands are ragged black basalt cliffs, glowing
+>   orange at the bottom. Paint them like the mockup's island edges, with small black spikes
+>   of rock along the rims.
+> - Everything that is pure black in image 3 is lava: paint it **pure black** (the game draws
+>   the moving lava there itself). Do not paint lava.
+> - The narrow strips joining islands are paved stone causeways with low broken posts.
+> - Small orange squares inside a floor are sinkholes down to the lava: keep them black.
+> - The round gold shape is a large laurel wreath worked into the floor, like the mockup.
+> - The bronze tripod bowls are braziers full of glowing coals; the lidded urns are amphorae
+>   (keep them where they are); the cluster of pale candles is a heap of skulls and bones;
+>   the tall dark columns are ruined Greek columns, the short broken ones broken columns.
+> - (Room 2 only) The broken columns at the back stand around a GIANT half-buried skull with
+>   a gold laurel, like the mockup: paint it there, among bone heaps and huge ribs.
+>
+> Light: hot orange from below at every edge, ember glow from the braziers, dark ashen floors.
+
+**Done 2026-11-28** (all nine, see CLAUDE.md section 0). For a repaint: find the guide that
+fits with `check_paint.py`, read where its props and holes sit with
+`tools/rooms/grid_overlay.py PAINTING GUIDE_JSON src/dungeon/layout_phlegethon.gd OUT`, move
+the map's letters to match, clip with `tools/rooms/rect_clip.py PAINTING GUIDE_JSON OUT
+"i0,j0,i1,j1 ..."` to the islands it owns, import with
+`holes=src/dungeon/layout_phlegethon.gd`, and check `tools/rooms/paint_coverage.py`.
+
+Import each with its own guide (no `walls`: the shore has none), e.g.
+`python3 tools/rooms/import_room_paint.py PAINTING docs/paint_guides/phl_ossuary_guide.json phl_ossuary`,
+clip it to its own island with `tools/rooms/clip_paint.py` if it covers a neighbour, and list
+it in `LayoutPhlegethon.PAINTS`. The map comes from `tools/rooms/gen_phlegethon.py`: once a
+room is painted, never regenerate the map.
+
+## Prompt for SOL: the hub, The Last Obol (Charon's tavern on the Styx)
+
+Attach `hub_lines.png` (image 1), the mockup (image 2), `hub_guide.png` (image 3) and one of
+the jade room paintings, e.g. `lethe_01_painted_sol_jade.webp` (image 4). Use the temple
+prompt above with "in the exact style of image 4 (image 2 is the overall mood)" and this list:
+
+> What things are:
+> - A tavern at the dead end of the river Styx, deep in the underworld, where Charon the
+>   ferryman stopped ferrying and opened a bar on his old stone dock. Souls who could not
+>   pay the coin linger here. Warm and moody, a place to rest between fights, but still the
+>   same dark green temple stone, gold trim and green soul-fire as the dungeon.
+> - The big stone floor on the left is the tavern quay: worn, warm-lit slabs, a few rugs
+>   and spilled-wine stains, the laurel-skull plate set in the floor.
+> - The row of six low blocks near the back wall is the bar counter: dark polished stone
+>   topped with old wood, gold trim along its edge. Behind it, on the back wall, paint
+>   shelves of bottles and amphorae between the niches. The four single low blocks are
+>   tavern tables of stone and wood, with a stool or two.
+> - In the back corner between the two bronze braziers is the Soul Forge: paint the floor
+>   there scorched, with a coal pit glowing orange. Leave the spot itself plain (an anvil
+>   is drawn there by the game).
+> - The two long walls at the back (top, and left) are towering temple walls: hooded-figure
+>   murals with gold laurels, arched niches with green soul-fire, gold Greek-key bands.
+> - The burning pit on the right is the river Styx: green soul-fire water in a stone basin,
+>   glowing from below. The long gold-edged walkway across it is a pier of old stone and
+>   wood; the two rubble islets are broken statues half-sunk in the fire. The white
+>   railing at the front is a stone balustrade along the water.
+> - The stone strip on the far right is the ferry landing, with mooring posts. Leave the
+>   water beside its lower end calm (Charon's boat is drawn there by the game).
+> - The walls along the bottom and right edges are the near walls; keep them as they are.
+> - Paint NO people, ghosts or figures anywhere: the game draws Charon and the souls.
+>
+> Light: warm candle and lantern pools in the tavern, cold green glow from the Styx,
+> orange from the forge, dark corners.
+
+Then check alignment with `hub_lines.png`, import it with `hub_guide.json` as `hub_jade`
+with `walls`, and add `"res://assets/rooms/hub_jade"` to `LayoutHub.PAINTS`.
+
 ## Prompt for SOL: room 7, the Weaver's Deep (the boss arena)
 
 Attach `arena_01_lines.png` (image 1), the mockup (image 2), `arena_01_guide.png` (image 3)

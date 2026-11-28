@@ -1,0 +1,18 @@
+{
+ "name": "player_idle_arc",
+ "frame_w": 260,
+ "frame_h": 290,
+ "origin": [
+  130,
+  240
+ ],
+ "rows": 16,
+ "cols": 6,
+ "files": {
+  "color": "player_idle_arc_c.png",
+  "normal": "player_idle_arc_n.png",
+  "emit": "player_idle_arc_e.png"
+ },
+ "dirs": 16,
+ "frames": 6
+}

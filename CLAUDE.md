@@ -26,6 +26,78 @@ temple), built room by room. The rooms so far, all in `src/dungeon/layout_temple
 | 6 | THE ISLES OF LETHE (`lethe`) | 100-122, rows 3-15 | painted (`assets/rooms/lethe_jade`, guide `lethe_01`, `--look=112.75,8.25 --zoom=0.49`: the whole room plus the corridor from room 5 in one frame). Clipped to columns 102+ with `band_clip.py`, plus the corridor floor and its side walls (101,6) and (101,10) copied back (`tools/rooms/restore_cells.py`), and the strip behind the corridor opening that room 5's painting lost when its wall was cut out. Props follow the painting (the west quay's fire urn became amphorae, the east quay's urn and corner amphora were dropped, so the room has no explosive urns). A new kind of room: a **soul-fire lake** (one big pit, `PitFire`) crossed by stone isles and gold bridges, joined to room 5 by a corridor (rows 7-9). West and east quays, a central isle (where the reward chest lands), a south isle with a bone nest, a back ledge with another nest (split by rubble, so the bridges are the only way across), a balustrade along the front. **Soul-fire geysers** (`SoulGeyser`, the layout's `GEYSERS`) erupt beside the three bridges in turn: red ring and hiss for 1.1 s, then a column that burns anyone on the bridge, enemies too. Hex Witches and Flaming Skulls fly over the fire; three waves end with a volatile elite; holds the exit portal |
 | 7 | THE WEAVER'S DEEP (`arena`) | 127-148, rows 3-18 | **the boss arena**, painted (`assets/rooms/arena_jade`, guide `arena_01`, `--look=136.5,11.5 --zoom=0.46`, clipped to columns 125+; it lined up as painted, props unchanged). A corridor (rows 10-12, cut through room 6's painted wall with `tools/rooms/cut_walls.py`) leads into a big open floor with four freestanding columns. The boss **Arachne, the Titan Weaver** (`Titan`, `data/enemies/titan.tres`, sheets `titan_walk`/`titan_attack`) rises in the middle; drops a legendary chest and holds the exit portal |
 
+**The hub, THE LAST OBOL (2026-11-28, `src/dungeon/layout_hub.gd`, `--level=hub`):** the
+temple's exit portal no longer just goes one depth deeper: it throws the gunslinger out at
+the hub, Charon's tavern on his dock at the dead end of the Styx (the owner liked both "a
+void dock where souls linger" and "a bar", so it is both: the dead who couldn't pay the obol
+drink there on credit). **Painted (2026-11-28):** the owner's painting
+(`assets/rooms/hub_01`, original `docs/paint_guides/hub_painted_sol.webp`, guide `hub_guide`,
+`--look=13.5,7.2 --zoom=0.43`): violet stone, flower planters, a compass rose, and Charon's
+green-sailed ship moored at the quay's front with a gangplank, where the ferry is now used
+(the code-drawn boat only shows on the unpainted kit). It turned the pier into a balustrade,
+so the landing (where the portal drops you) is reached along the back walkway. Imported with
+`walls` and `pits=src/dungeon/layout_hub.gd` (`import_room_paint.py`: dark paint in pit
+cells is keyed out, so the soul-fire glints through the lake). Weapons and abilities are holstered there (`Game.in_hub`); **E**
+(`interact`) uses whatever `Hub` (`src/hub/hub.gd`) has in reach:
+- **Charon's bar** (`HubMenu` "bar"): one drink per crossing from `Meta.DRINKS`, a stat bonus
+  until you come back; talking to him tells the story a line at a time (`LayoutHub.CHARON_LINES`).
+- **The Soul Forge** ("forge"): permanent upgrades from `Meta.UPGRADES`, bought with souls.
+- **Lingering souls** (`Shade`, `LayoutHub.SHADES`): each says its lines in turn.
+- **The ferry** ("ferry", the painted ship's gangplank): to the temple or the Phlegethon at
+  any depth up to `Meta.best_depth + 1` (`World.sail`).
+Figures and set pieces are drawn procedurally until there is art (`Shade`: souls, the smith
+and Charon; `HubProp`: anvil, bar bottles, the moored ferry), and hidden in paint guides.
+**Souls** (`src/core/meta.gd`, static, saved to `user://progress.cfg`): `Meta.kill_value`
+per kill (1, heavies 3, elites +8, a boss 120, +25% per depth), plus a few per cleared room;
+the HUD shows them over the health bar. `Build.recalc` adds `Meta.stat_bonus()`. Bot runs,
+`--look`/`--shots` stills and paint guides never load or save progress; `--fresh` starts a
+blank save. Dev: `--souls=N`, `--hub-menu=forge|bar|ferry`, `--all-shores`. The bot tours the hub (forge,
+bar, a soul, ferry) and sails one depth deeper.
+
+**The second shore, THE PHLEGETHON (2026-11-28, `src/dungeon/layout_phlegethon.gd`,
+`--level=phlegethon`):** the owner's lava biome (`docs/concept/mockup_03_phlegethon_lava.webp`:
+ashen purple rock islands in a sea of lava, a giant half-buried skull with a laurel, bone
+heaps, ruined arches, braziers of coals) laid out after their room sketch
+(`docs/concept/layout_sketch_phlegethon.webp`), keeping its numbers as the order of play:
+1 `ashfall` -> 2 `ossuary` -> 3 `crossroads` (three island wings, a side branch) and
+4 `gauntlet` (a court and a long colonnade south) -> 5 `vault` (dead end, legendary chest)
+-> 6 `forgegate` -> 7 `throne` (the finale and exit portal; the shore's keeper, its boss,
+is not built yet). Sketch x is map i, sketch y is map j. The map was generated once by
+`tools/rooms/gen_phlegethon.py` (seeded ragged island edges, causeways, props), then edited
+to match the paintings: never regenerate it. **Painted (2026-11-28):** the owner's nine
+SOL paintings (`assets/rooms/phl_*`, originals `docs/paint_guides/phl_*_painted_sol.webp`)
+with their own props: giant laurel skulls (rooms 1, 4's court, 7), rib cages and bone heaps,
+skull pillars (6), a three-skeleton monument (5), braziers of coals on pedestals. Each was
+clipped to the islands it owns with `tools/rooms/rect_clip.py` (cell rectangles; tall things
+keep their height; neighbouring paintings overlap across causeways), imported with
+`holes=src/dungeon/layout_phlegethon.gd` so the dark painted sinkholes show the lava, and
+the map's props, columns and sinkholes were moved onto the painted ones (read off
+`tools/rooms/grid_overlay.py`, which draws the cell grid over a painting). The crossroads'
+east painting left out the centre island and moved the causeway two rows south, so the map
+follows it there. `tools/rooms/paint_coverage.py LAYOUT` lists walkable cells no painting
+covers: only the ossuary-court causeway is left (SOL painted it off the map's line), drawn
+in kit tiles tinted to dark ash (`Dungeon.floor_tint`). How it differs from the
+temple: no `ENCLOSE` walls and no soul-fire pits; every void is the **lava sea**
+(`lava_sea.gdshader` on the background layer, anchored to the ground plane; black in paint
+guides), `LavaShore` (`src/dungeon/lava_shore.gd`) draws ragged basalt cliffs glowing
+orange where the floor drops into it, a hot seam on every shore, warm lights and embers,
+lone spaces inside a room are sinkholes onto the lava, causeways are plain floor with
+cliffs on both sides, `Dungeon.fly_margin` (3) keeps flyers within reach of the shore, and
+the kit is tinted to ashen rock (`Dungeon.tint_kit`) until it is painted. Shores are listed
+in `World.SHORES` (name, `tier` = extra depths of difficulty, `after` = the shore whose exit
+portal unlocks it); the Phlegethon is tier 2 (`Game.shore_tier`), unlocked by reaching the
+temple's portal (`Meta.shores`), and the ferry lists it. Nine paint guides
+(`docs/paint_guides/phl_*`), prompt in the paint guide README: SOL paints the lava pure
+black so the game's moving lava shows. The bot clears the whole shore (about 5 minutes at
+level 1).
+
+**The story so far (owner approved 2026-11-28):** the gunslinger sold his soul for the
+blessed Hellfire revolvers, then walked into the underworld, guns drawn, to take it back.
+His contract was torn into pieces, each guarded by the keeper of a shore (Arachne, the
+Titan Weaver, holds the first thread). Charon stopped ferrying when the dead stopped paying;
+his boat still knows the way if it is fed souls. Each new biome is a new shore with its
+keeper as the boss.
+
 **Jade set (2026-11-27, current):** the owner repainted every room in a jade/teal palette
 with more irregular stone; rooms 2-5 from the round-2 guides (`docs/paint_guides/*_02_*`),
 with their enclosing walls. In the game as `assets/rooms/*_jade` (`LayoutTemple.PAINTS`);
@@ -43,7 +115,8 @@ Rooms are joined by 3-wide stone corridors (map rows 2-4, and rows 13-15 into ro
 they were gold bridges until 2026-11-27), and `ENCLOSE` walls in every open floor edge
 (`Dungeon._enclose_floor`), so the world reads as one building, not islands; the last
 room holds the exit portal (`X`, and `"exit": true` in its `ROOMS` entry), which
-descends to the next depth (the same rooms, harder). When adding a room after it, move
+throws you out at the hub (The Last Obol, below), where the ferry goes back down a depth
+deeper (the same rooms, harder). When adding a room after it, move
 the `X` and the exit flag. New rooms
 go further right in the **same map**: only ever add columns to the right or rows at the
 bottom, never insert any before existing ones, or every painting's camera stops
@@ -198,11 +271,25 @@ All of this is playable, and a bot plays the whole route without errors:
     passes visually through it and misses), or stick with aim assist.
   - Three weapon slots: Twin Hellfire Revolvers (alternating barrels), Hellmouth
     Blunderbuss, Stormcaller (heat-based chain lightning).
-  - Longshot (charge rail) as loot.
+  - Longshot (charge rail) as loot, and three void guns (2026-11-28; the owner wanted
+    magenta, blue and purple shots): **Nyx Repeater** (`repeater`, magenta, fast auto,
+    ricochet), **Styx Lance** (`lance`, blue, heavy semi-auto bolts, pierce 3) and **Erebus
+    Scattergun** (`scatter`, purple pellets, ricochet). They start in the backpack (Tab to
+    equip) and drop as loot; they reuse the rifle/rail/shotgun torsos. Bolt heads stay
+    tinted (not white) so each gun keeps its colour through the bloom. Dev flag
+    `--weapons=a,b,c` sets the three slots.
   - F Firebomb (was RMB until 2026-11-27).
   - Movement (owner: "should feel as satisfying as DreadHunter / Hades"): 7.6 m/s with
     snappy accel/stops; dash 6.1 m (bursts out, eases into the landing, exits at 1.3x run
     speed), with dust, a shock ring, a speed streak, dense afterimages and a camera push.
+  - Feel pass (2026-11-28, owner: "the control and movement could feel slightly better"):
+    up/down movement and dashes are 1.3x faster in metres (`SCREEN_Y_COMP`: at the 2:1
+    camera a metre up the screen is half the pixels of one across, so up/down felt like half
+    speed); a change of direction swings the velocity round and keeps its speed
+    (`TURN_RATE`; a reversal still brakes); rubbing a wall at a shallow angle (a diagonal
+    corridor run with one key) keeps 95% of the speed (`WALL_GLIDE`); analog sticks reach
+    full speed at ~75% tilt (`STICK_GAIN`); the camera's run lead is eased on its own, so
+    starting, stopping and dashing don't lurch the view (`GameCamera._lead`).
 - **Abilities:** Q Shock Nova, E Seeker Swarm, RMB **Hellfire Saber** (`blade.gd`; the
   owner found the old whip pointless, so it was removed 2026-11-27). Melee is part of
   moving, so it sits on RMB for fast presses:
@@ -228,6 +315,18 @@ All of this is playable, and a bot plays the whole route without errors:
     green soul-fire with souls rising (`PlayerVisual.play_death` / `update_death`, the
     entity shader's dissolve) before the respawn. `--die-at=S` drops him dead S seconds in
     (with `--look` it plays in an empty room); `--dmg-mult=N` forces deaths in a fight.
+  - **Hit reaction:** every hit knocks the sprite a few px along the blow; a flinch
+    (`player_hit`, whole body, 16 dirs × 3 frames: the blow lands, stagger, recover, facing
+    the attacker) plays at most every 0.5 s and not while running flat out (it would skate).
+    Movement is never locked by it. `--hit-at=S` lands a 10-damage hit at S s, then every 1.5 s.
+  - **Idle:** standing still for 0.6 s without firing, he drops into a relaxed loop (whole
+    body, 16 dirs × 6 frames over 2 s, one per torso): `player_idle` pistols lowered at his
+    sides like the design, `player_idle_shotgun` the blunderbuss carried at the hip muzzle
+    down, `player_idle_arc` the stormcaller cradled across the body, `player_idle_rail` the
+    longshot resting on his shoulder; breathing, coat and scarf stirring. Moving, firing, a
+    swing, an ability or a hit snaps him back to the aiming stance.
+  - All the whole-body animations (dash, flinch, idle, death) are drawn on the legs sprite
+    with the torso hidden (`PlayerVisual._set_body`); a saber swing keeps the two layers.
 - **Enemies** (internal ids stay `mite/spitter/brute/bloater`; names and art are themed):
   - **Hellhound** (`mite`): flanking swarmer, pounce.
   - **Hex Witch** (`spitter`): flying caster, shard fans.
@@ -246,8 +345,10 @@ All of this is playable, and a bot plays the whole route without errors:
     (red circle in front) that **shakes rocks loose from the ceiling** onto red circles at
     and around the player (`SkyStrike` "rock"; rocks crush spiderlings too); **charge**
     aimed where the player is heading (red lane; a wall or column in the way stuns it for a
-    long opening, but the crash brings more rocks down); **venom volleys** (fans of shards);
-    **venom mortar** (globs arc onto red circles and leave burning pools, `SkyStrike`
+    long opening, but the crash brings more rocks down); **venom volleys** (fans of big inked shards, `Projectile.size` 2.8; every other one falls
+    short and splashes a venom pool, tag `venom_pool`); stomps drop 4-10 rocks and a crash
+    6-12;
+    **venom mortar** (6-10 globs arc onto red circles around the player and leave burning pools, `SkyStrike`
     "venom"); **brood**: spiderlings (`spiderling`, a tiny copy of itself on hound
     behaviour, `data/enemies/spiderling.tres`) and from phase 2 Flaming Skulls. From phase 2
     (below 60%) also a **magenta fire nova** (`SoulRing`: dash through it or outrun it) and a
@@ -310,7 +411,7 @@ All of this is playable, and a bot plays the whole route without errors:
   - Procedural SFX and layered music.
   - Gold-diamond HUD and minimap.
 - **Performance:**
-  - Low/Medium/High presets (F4, auto-picked by GPU, auto step-down below 45 FPS).
+  - Low/Medium/High presets (V, auto-picked by GPU, auto step-down below 45 FPS).
   - VRAM-compressed sprites (~122 MB).
   - Tiered static lights and a 1080p render cap on large screens.
   - F3 overlay.
@@ -320,12 +421,12 @@ All of this is playable, and a bot plays the whole route without errors:
   foreground, a large laurel-skull floor plate, candles on ledges, skeleton sword-and-shield
   warriors with green-flame heads, and moodier lighting (darker edges, pools of light).
 - A full dungeon built from the temple pieces (the owner's next step after the room).
-- Forge/lava biome (mockup 02).
+- The Phlegethon's keeper (its boss, room 7) and its paintings; a forge biome (mockup 02).
 - Basic skeleton swordsman enemy.
 - A boss with phases.
 - Skill tree (reuse `Build.stat()` and perk hooks).
 - Procedural room stitching.
-- Options menu and save/load.
+- Options menu (progress is saved: `Meta`, user://progress.cfg).
 - Painted-art pass over the renders.
 - Tuning by human playtest.
 
@@ -341,7 +442,9 @@ src/enemies/        enemy_data · enemy.gd (base FSM, armour, stagger, status, d
 src/abilities/      shock_nova · seeker_swarm · blade (RMB saber: combo / dash-slash / execute)
 src/loot/           item · loot (generation/drops) · pickup
 src/dungeon/        layout_test (ASCII + rooms/beats) · layout_temple (mockup look-test room) · dungeon.gd (grid collision, DDA raycast, flow field, floor/walls/lights) · pit_fire (soul-fire in enclosed chasms) · terrace (drops and stairs between floor levels) · encounter_director · prop · doors/portal/shock floor
-src/ui/             hud.gd (procedural HUD + minimap) · inventory_ui.gd
+src/ui/             hud.gd (procedural HUD + minimap) · inventory_ui.gd · hub_menu.gd (forge / bar / ferry screens)
+src/hub/            hub.gd (stations, prompt) · shade.gd (souls, Charon) · hub_prop.gd (anvil, bar, ferry)
+src/core/meta.gd    souls, forge levels, drink, save (user://progress.cfg)
 src/vfx/            shaders/ (entity, glow_rim, post, post_lite, void_bg) · camera · post_fx · telegraph · tex_gen · glow_mat
 src/debug/          bot_driver.gd (automated playtester)
 data/weapons, data/enemies   .tres definitions — tune numbers here, not in code
@@ -466,7 +569,9 @@ models are made from primitives in code, then rendered through a custom stylizer
     streaming behind in the run cycle). `-- swings` renders the saber sheets (light 5,
     heavy 6, thrust 2 frames, 16 dirs; poses keyed in `SWING_KEYS`/`THRUST_KEYS`) and
     `-- dash` the full-body dash (`DASH_POSES`), ~45 min for both in two parallel
-    processes; `-- death` the full-body death (`DEATH_POSES`), ~15 min. The HUD portrait is not rendered any more: it is
+    processes; `-- death` the full-body death (`DEATH_POSES`), ~15 min; `-- hit` the flinch
+    (`HIT_POSES`) and `-- idle` the idle loop (`pose_idle`), ~20 min in two processes;
+    `-- idles` the long guns' idle loops (holds in `IDLE_GUNS`), ~45 min in three. The HUD portrait is not rendered any more: it is
     cut from the design art with `tools/ui/portrait_from_art.py ART CX CY SIZE`
     (`-- portrait` still renders one from the model).
   - `build_enemies.py`: hound/witch/legion/skull, one sheet per animation; ~20 min per
@@ -495,6 +600,9 @@ godot --headless --path . --fixed-fps 60 -- --bot --bot-human --bot-nododge --qu
 godot --path . -- --start=gallery --depth=2 --gfx=low                 # jump to a room / depth / preset while playing
 ```
 
+- **The hub:** `--level=hub` starts at The Last Obol (section 0).
+- **The second shore:** `--level=phlegethon` (rooms for `--start`: `ashfall ossuary
+  crossroads gauntlet vault forgegate throne`).
 - **Rooms for `--start`:** temple dungeon (default) `temple sanctum altar gallery
   undercroft shades lethe arena`; with `--level=test`: `landing conduit vault hatchery spine reactor`.
   `--level=temple` is still accepted (it is the default).
@@ -605,7 +713,7 @@ godot --path . -- --start=gallery --depth=2 --gfx=low                 # jump to 
   enclosed by towering walls like the mockup's. Interior walls stay 3 m and near walls
   are cut low, so walls never hide the fight.
 - **Other dev flags:** `--shots=DIR --shot-every=S` (screenshots), `--inv-shot`
-  (inventory test), `--dmg-mult=N` (forced deaths), `--die-at=S` (the player dies at S s), `--bench=S` (avg FPS),
+  (inventory test), `--dmg-mult=N` (forced deaths), `--die-at=S` (the player dies at S s), `--hit-at=S` (a hit at S s, then every 1.5 s), `--bench=S` (avg FPS),
   `--g-<setting>=v` (per-setting overrides).
 - **Headless cloud containers:** run rendered screenshots with
   `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 --fixed-fps 30 --audio-driver Dummy -- --bot --start=hatchery --shots=/tmp/s --shot-every=2 --quit-after=8`.

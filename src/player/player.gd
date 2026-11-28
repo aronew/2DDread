@@ -17,6 +17,13 @@ const DASH_BUFFER := 0.16         # a dash pressed this soon before one is possi
 const DASH_KILL_WINDOW := 0.45    # a kill during or this soon after a dash refunds a charge
 const STEP_T := 0.26              # footstep dust while running
 const DASH_LAND := 0.07           # the dash's landing pose holds this long after it
+## Feel (2026-11-28, owner: "the control and movement could feel slightly better"):
+const SCREEN_Y_COMP := 1.3        # at the 2:1 camera a metre up/down is half the screen px of one
+                                  # across, so up/down runs (and dashes) 1.3x faster in metres:
+                                  # on screen, 65% of the sideways speed instead of 50%
+const TURN_RATE := 22.0           # a change of direction swings the velocity round (keeps its speed)
+const WALL_GLIDE := 0.95          # brushing a wall at a shallow angle keeps 95% of the speed
+const STICK_GAIN := 1.35          # analog sticks reach full speed at ~75% tilt
 const AMMO_MAX := {"light": 420, "shells": 64, "cells": 30}
 const BACKPACK_SIZE := 24
 
@@ -76,6 +83,16 @@ func _ready() -> void:
 	weapons[1] = _starter(&"shotgun")
 	weapons[2] = _starter(&"arc")
 	launcher = Weapon.new(WeaponDB.get_data(&"launcher"))
+	# dev: --weapons=a,b,c sets the three slots (e.g. --weapons=repeater,lance,scatter)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--weapons="):
+			var ids := arg.get_slice("=", 1).split(",")
+			for k in mini(3, ids.size()):
+				if WeaponDB.get_data(StringName(ids[k])):
+					weapons[k] = _starter(StringName(ids[k]))
+	# the three void guns start in the backpack (Tab to swap them in), so they can be tried at once
+	for id in [&"repeater", &"lance", &"scatter"]:
+		backpack.append(Loot.make_weapon(id, Item.Rarity.COMMON, 1))
 	abilities = [ShockNova.new(), SeekerSwarm.new()]
 	blade = Blade.new()
 	build.recalc()
@@ -137,7 +154,10 @@ func _input_state() -> Dictionary:
 	if input_override != null:
 		return input_override.state(self)
 	var s := {}
-	s["move"] = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var mv := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if mv.length() > 0.0:   # keys are already at 1; a stick gets there before its rim
+		mv = mv.normalized() * minf(1.0, mv.length() * STICK_GAIN)
+	s["move"] = mv
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
 	s["stick"] = stick
 	s["mouse"] = get_global_mouse_position()
@@ -161,6 +181,10 @@ func _process(dt: float) -> void:
 	if get_tree().paused:
 		return
 	var s := _input_state()
+	if Game.in_hub:
+		# the hub: no fighting, E talks and uses the stations (Hub)
+		for k in ["fire", "fire_pressed", "alt", "alt_pressed", "melee", "melee_held", "ability_1", "ability_2"]:
+			s[k] = false
 	build.process(dt)
 	_timers(dt)
 	_update_aim(s)
@@ -268,24 +292,30 @@ func _update_move(s: Dictionary, dt: float) -> void:
 		_dash_t -= dt
 		# fast at first, easing at the end, so the dash snaps out and lands
 		var k := 1.0 - _dash_t / DASH_TIME
-		vel = _dash_dir * Iso.m(DASH_SPEED_M) * lerpf(1.25, 0.7, k)
+		vel = _dash_dir * Iso.m(DASH_SPEED_M) * lerpf(1.25, 0.7, k) * _dir_speed(_dash_dir)
 		_afterimage_t -= dt
 		if _afterimage_t <= 0.0:
 			_afterimage_t = 0.022
 			VFX.afterimage(visual.sprites(), Color(1.5, 1.35, 1.25, 0.5), 0.26)
 		if _dash_t <= 0.0:
-			vel = _dash_dir * _max_speed() * DASH_CARRY
+			vel = _dash_dir * _max_speed() * _dir_speed(_dash_dir) * DASH_CARRY
 			_since_dash = 0.0
 			VFX.emit("smoke", Iso.lift(gpos, 0.1), (_dash_dir).angle(), Color(0.45, 0.45, 0.48, 0.45), 0.3)
 			build.on_dash(_dash_from, gpos)
 			Events.dashed.emit(_dash_from, gpos)
 	else:
-		var target := _move_input * _max_speed()
+		var cap := _max_speed() * _dir_speed(_move_input.normalized())
+		var target := _move_input * cap
 		var spd := vel.length()
-		if spd > _max_speed() * 1.02 and _move_input.length() > 0.3 and vel.normalized().dot(_move_input.normalized()) > 0.3:
+		var tl := target.length()
+		if spd > cap * 1.02 and _move_input.length() > 0.3 and vel.normalized().dot(_move_input.normalized()) > 0.3:
 			# riding the dash's momentum: steer it toward the stick, bleed the extra off gently
-			var keep := move_toward(spd, _max_speed(), Iso.m(CARRY_DECAY_M) * dt)
+			var keep := move_toward(spd, cap, Iso.m(CARRY_DECAY_M) * dt)
 			vel = vel.normalized().slerp(_move_input.normalized(), minf(1.0, dt * 9.0)) * keep
+		elif tl > 1.0 and spd > Iso.m(1.5) and vel.normalized().dot(target / tl) > -0.2:
+			# turning: swing the velocity round instead of dragging it through a slow
+			# diagonal, so a change of direction keeps its speed (a reversal still brakes)
+			vel = vel.normalized().slerp(target / tl, minf(1.0, dt * TURN_RATE)) * move_toward(spd, tl, Iso.m(ACCEL_M) * dt)
 		else:
 			var accel := Iso.m(ACCEL_M) if _move_input.length() > 0.05 else Iso.m(DECEL_M)
 			if target.dot(vel) < 0.0:
@@ -296,6 +326,14 @@ func _update_move(s: Dictionary, dt: float) -> void:
 	_extern_motion = Vector2.ZERO
 	var before := gpos
 	gpos = Game.dungeon.unstick(Game.dungeon.move_circle(gpos, motion, radius))
+	# glide along walls: rubbing one at a shallow angle (a diagonal corridor run with one key)
+	# keeps most of the speed instead of losing it to the wall
+	var moved := gpos - before
+	var ml := motion.length()
+	if ml > 0.5 and moved.length() > ml * 0.15 and moved.length() < ml * WALL_GLIDE \
+			and moved.normalized().dot(motion / ml) > 0.6:
+		var extra := moved.normalized() * (ml * WALL_GLIDE - moved.length())
+		gpos = Game.dungeon.unstick(Game.dungeon.move_circle(gpos, extra, radius))
 	if not dashing():
 		_push_from_enemies(dt)
 	if dt > 0.0 and motion.length() > 0.01:
@@ -314,6 +352,11 @@ func _footsteps(dt: float) -> void:
 		_step_t = STEP_T
 		VFX.emit("puff", Iso.lift(gpos - vel.normalized() * Iso.m(0.2), 0.05), (-vel).angle(),
 			Color(0.42, 0.42, 0.44, 0.3), 0.4)
+
+
+## Speed factor for a ground direction: up/down on screen is boosted (SCREEN_Y_COMP).
+func _dir_speed(d: Vector2) -> float:
+	return 1.0 + (SCREEN_Y_COMP - 1.0) * d.y * d.y
 
 
 func _max_speed() -> float:
@@ -426,7 +469,7 @@ func switch_weapon(i: int) -> void:
 
 func on_weapon_fired(w: Weapon, charge: float) -> void:
 	_last_fire_t = 0.0
-	visual.end_swing()
+	visual.fired()
 	visual.muzzle_alt = not visual.muzzle_alt
 	visual.kick(w.data.recoil_kick * (0.5 + charge * 0.5), aim_dir)
 	VFX.shake(w.data.shake * (0.5 + charge * 0.5))
@@ -497,6 +540,7 @@ func take_damage(info: DamageInfo) -> void:
 		_last_hit_dir = info.direction
 	_regen_delay = 4.0
 	if not info.is_dot:
+		visual.hit(info.direction, amt)
 		_hurt_iframes = 0.12 if amt < 20.0 else 0.35
 		vel += info.direction * info.knockback * 0.6
 		Audio.play("player_hurt", gpos)

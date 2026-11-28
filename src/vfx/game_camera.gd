@@ -15,6 +15,7 @@ var lookahead := 0.18
 var _boss_pull := 0.0     # 0..1: eases the zoom out while a boss is fighting
 var _boss_t := 0.0
 var _boss_on := false
+var _lead := Vector2.ZERO  # the run lead, eased so starts, stops and dashes don't lurch the view
 
 
 func _ready() -> void:
@@ -54,8 +55,11 @@ func _process(dt: float) -> void:
 		elif pl and pl.alive:
 			want += Iso.to_screen(pl.aim_dir) * 120.0
 		if pl and pl.alive:
-			# lead the camera along the run, so speed reads and you see where you're going
-			want += Iso.to_screen(pl.vel).limit_length(Iso.m(14.0)) * 0.11
+			# lead the camera along the run, so speed reads and you see where you're going;
+			# eased on its own, so starting, stopping, turning and dashing don't jerk the view
+			var lead := Iso.to_screen(pl.vel).limit_length(Iso.m(14.0)) * 0.11
+			_lead = _lead.lerp(lead, 1.0 - exp(-5.0 * dt))
+			want += _lead
 		global_position = global_position.lerp(want, 1.0 - exp(-16.0 * dt))
 	trauma = maxf(0.0, trauma - dt * 1.6)
 	var s := trauma * trauma

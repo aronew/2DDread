@@ -10,6 +10,9 @@ saber  : torso swapped in while the Hellfire Saber swings: light (5 frames), hea
 dash   : the whole body in a low lunge, 16 directions x 3 frames, shown instead of both
          layers while dashing                        (-- dash)
 death  : the whole body falling onto its back, 16 directions x 5 frames (-- death)
+hit    : the whole body flinching from a blow, 16 directions x 3 frames  (-- hit)
+idle   : the whole body at rest, pistols lowered, breathing, 16 x 6 loop (-- idle), and
+         the same with each long gun at rest (-- idle_shotgun | idle_arc | idle_rail | idles)
 
 Both layers share the same origin (feet) so they composite exactly.
 """
@@ -468,9 +471,9 @@ DEATH_POSES = (
 )
 
 
-def pose_death(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, pose):
-    """Pose the whole body for one death frame; returns the objects it made (arms,
-    pistols, the scarf spread on the ground)."""
+def pose_body(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, pose):
+    """Pose the whole body for one full-body frame (death, hit reaction); returns the
+    objects it made (arms, pistols, the scarf spread on the ground)."""
     fwd, pz, pitch, lean = pose["fwd"], pose["pz"], pose["pitch"], pose["lean"]
     pelvis.location = (fwd, 0, pz)
     pelvis.rotation_euler = (0, -pitch, 0)
@@ -507,7 +510,8 @@ def pose_death(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, pose):
         for side, hand in ((-1, pose["hands"][0]), (1, pose["hands"][1])):
             _arm(M, t, (0.0, 0.27 * side, 0.54), Vector(hand), side)
             if pose["guns"]:
-                _pistol_in_hand(M, t, hand, (0.3 * side, 0.7, 1.3 * side))   # flung out, pointing down
+                gr = pose.get("gun_rot", (0.3, 0.7, 1.3))   # default: flung out, pointing down
+                _pistol_in_hand(M, t, hand, (gr[0] * side, gr[1], gr[2] * side))
             else:   # dropped beside him, lying on their sides
                 g = _pistol(M, troot, Vector((fwd - 0.45, 0.82 * side, 0.03)), "gun_dropped")
                 g.rotation_euler = (math.pi / 2, 0, 0.9 * side + 0.3)
@@ -521,7 +525,92 @@ def pose_death(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, pose):
     return _created_by(make)
 
 
-def render_death():
+# The hit reaction (full body, facing the attacker): the blow snaps him back, he
+# staggers, and recovers toward his aiming stance. Same keys as DEATH_POSES; gun_rot
+# turns the pistols (default: flung out, pointing down).
+HIT_POSES = (
+    dict(fwd=-0.08, pz=0.9, pitch=0.1, lean=-0.3, head=-0.35, L=(-0.1, 0.25, 0.0), R=(0.35, 0.3, 0.0),
+         hands=((0.12, -0.5, 0.38), (0.1, 0.5, 0.42)), guns=True, hat=None),                # the blow lands
+    dict(fwd=-0.12, pz=0.86, pitch=0.0, lean=0.12, head=0.2, L=(-0.3, 0.55, 0.0), R=(0.3, 0.5, 0.0),
+         hands=((0.2, -0.36, 0.22), (0.2, 0.36, 0.26)), guns=True, hat=None,
+         gun_rot=(0.2, 0.9, 0.6)),                                                           # stagger, hunched
+    dict(fwd=-0.1, pz=0.91, pitch=0.03, lean=0.02, head=0.0, L=(-0.15, 0.25, 0.0), R=(0.15, 0.2, 0.0),
+         hands=((0.35, -0.22, 0.28), (0.33, 0.22, 0.3)), guns=True, hat=None,
+         gun_rot=(0.0, 0.3, 0.1)),                                                           # recovering
+)
+BODY_FRAME = (260, 290, (130, 240))   # idle and hit: standing, so a smaller frame
+IDLE_FRAMES = 6
+
+
+def _rot_about(ob, pivot, euler):
+    """Turn an object whose mesh sits in its parent's space about `pivot` (parent space)."""
+    from mathutils import Euler
+    R = Euler(euler).to_matrix()
+    P = Vector(pivot)
+    ob.rotation_euler = euler
+    ob.location = P - R @ P
+
+
+# How each long gun rests in its idle loop: the grip hand (torso space), the barrel's
+# direction, and whether the other hand holds it too (else that hand hangs at his side).
+IDLE_GUNS = {
+    "shotgun": ((0.1, -0.24, 0.02), (0.55, 0.1, -0.83), False),   # blunderbuss: one hand, at the hip, muzzle down
+    "arc": ((0.12, -0.2, 0.16), (0.25, 0.9, -0.35), True),         # stormcaller: cradled across the body
+    "rail": ((0.2, -0.2, 0.46), (-0.62, -0.3, 0.72), False),        # longshot: resting on his right shoulder
+}
+
+
+def _hold_gun(gun, kind):
+    """Put a long gun (built by build_weapon) in its idle hold; returns the right hand and
+    the left hand (None when the left hangs free)."""
+    from mathutils import Euler
+    g, rh_l, lh_l = gun
+    grip, d, both = IDLE_GUNS[kind]
+    d = Vector(d).normalized()
+    rot = Euler((0.0, -math.asin(max(-1.0, min(1.0, d.z))), math.atan2(d.y, d.x)))
+    R = rot.to_matrix()
+    g.rotation_euler = rot
+    g.location = Vector(grip) - R @ rh_l
+    return Vector(grip), (g.location + R @ lh_l) if both else None
+
+
+def pose_idle(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, f, gun=None, kind="rifle"):
+    """One frame of the idle loop: the pistols lowered at his sides like the design (or a
+    long gun at rest, IDLE_GUNS), a slow breath (chest rising, head nodding), the coat and
+    scarf stirring in a draught."""
+    p = 2 * math.pi * f / IDLE_FRAMES
+    pose_legs(pelvis, legs, 0, idle=True, tails=tails)
+    pelvis.location = (0, 0, 0.93 + 0.006 * math.sin(p))
+    for i, tl in enumerate(tails):
+        b = tl.rotation_euler
+        tl.rotation_euler = (b[0] + 0.035 * math.sin(p + i * 1.1), b[1] + 0.03 * math.sin(p + i * 0.7 + 1.0), 0)
+    t.location = (0, 0, 0.98 + 0.015 * math.sin(p))
+    t.rotation_euler = (0, 0.015 * math.sin(p), 0)
+    head.rotation_euler = (0, -0.08 + 0.025 * math.sin(p + 0.6), 0)
+    hat.parent = head
+    hat.location = (-0.01, 0, 0.095)
+    hat.rotation_euler = (0, -0.14, 0)
+    for k, st in enumerate(scarf_tails):
+        st.hide_render = False
+        _rot_about(st, (-0.06, 0.0, 0.66), (0.12 * math.sin(p + k), 0.08 * math.sin(p + 1.0 + k),
+                                             0.17 * math.sin(p + 0.5 + k * 0.8)))
+
+    def make():
+        free_l = Vector((0.05, 0.32, -0.02 + 0.008 * math.sin(p)))
+        if gun is not None:
+            rh, lh = _hold_gun(gun, kind)
+            _arm(M, t, (0.0, -0.27, 0.54), rh, -1)
+            _arm(M, t, (0.0, 0.27, 0.54), lh if lh is not None else free_l, 1)
+            return
+        for side, hand in ((-1, (0.05, -0.32, -0.03 + 0.008 * math.sin(p))), (1, tuple(free_l))):
+            _arm(M, t, (0.0, 0.27 * side, 0.54), Vector(hand), side)
+            _pistol_in_hand(M, t, hand, (0.0, 1.4, 0.12 * side))   # barrel down, like the design
+    return _created_by(make)
+
+
+def _render_body(name, frame, n, poser, setup=None):
+    """Render a full-body sheet (16 dirs x n frames): poser(f, parts, extra) poses frame f
+    and returns the objects to remove after it; extra = setup(parts), run once."""
     C.reset_scene()
     C.setup_lights()
     M = materials()
@@ -530,20 +619,47 @@ def render_death():
     head = [o for o in t.children if o.name.startswith("head")][0]
     hat = [o for o in head.children if o.name.startswith("hat")][0]
     scarf_tails = [o for o in t.children if o.get("scarf_tail")]
-    fw, fh, org = DEATH_FRAME
+    parts = (M, pelvis, legs, tails, troot, t, head, hat, scarf_tails)
+    extra = setup(parts) if setup else None
+    fw, fh, org = frame
     C.setup_camera(fw, fh, org)
-    sw = C.SheetWriter("player", "player_death", fw, fh, org, LEG_DIRS, len(DEATH_POSES),
-                       meta={"dirs": LEG_DIRS, "frames": len(DEATH_POSES)})
-    for f, pose in enumerate(DEATH_POSES):
-        objs = pose_death(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, pose)
+    sw = C.SheetWriter("player", name, fw, fh, org, LEG_DIRS, n, meta={"dirs": LEG_DIRS, "frames": n})
+    for f in range(n):
+        objs = poser(f, parts, extra)
         for d in range(LEG_DIRS):
             a = C.yaw_for_ground_angle(d * 2 * math.pi / LEG_DIRS)
             lroot.rotation_euler = (0, 0, a)
             troot.rotation_euler = (0, 0, a)
             sw.put(d, f, C.render_stylized())
         _remove(objs)
-        print("death frame", f, flush=True)
+        print(name, "frame", f, flush=True)
     sw.save()
+
+
+def render_death():
+    _render_body("player_death", DEATH_FRAME, len(DEATH_POSES), lambda f, P, X: pose_body(*P, DEATH_POSES[f]))
+
+
+def render_hit():
+    _render_body("player_hit", BODY_FRAME, len(HIT_POSES), lambda f, P, X: pose_body(*P, HIT_POSES[f]))
+
+
+def _idle_gun(kind):
+    """setup for render_idle: build the long gun once; its group and hand offsets."""
+    def setup(P):
+        res = build_weapon(kind, P[0], P[5])
+        g = res[3]
+        gl = Vector(g.location)
+        return (g, res[1] - gl, res[2] - gl)
+    return setup
+
+
+def render_idle(kind="rifle"):
+    """The idle loop with the given torso's gun: player_idle (twin pistols) or
+    player_idle_<shotgun|arc|rail>."""
+    name = "player_idle" if kind == "rifle" else "player_idle_" + kind
+    _render_body(name, BODY_FRAME, IDLE_FRAMES, lambda f, P, X: pose_idle(*P, f, gun=X, kind=kind),
+                 None if kind == "rifle" else _idle_gun(kind))
 
 
 def render_swings(kinds=("light", "heavy", "thrust")):
@@ -687,3 +803,10 @@ if __name__ == "__main__":
         render_dash()
     if "death" in what:
         render_death()
+    if "hit" in what:
+        render_hit()
+    if "idle" in what:
+        render_idle()
+    for k in ("shotgun", "arc", "rail"):
+        if "idle_" + k in what or "idles" in what:
+            render_idle(k)
