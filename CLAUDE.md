@@ -282,6 +282,14 @@ All of this is playable, and a bot plays the whole route without errors:
   - Movement (owner: "should feel as satisfying as DreadHunter / Hades"): 7.6 m/s with
     snappy accel/stops; dash 6.1 m (bursts out, eases into the landing, exits at 1.3x run
     speed), with dust, a shock ring, a speed streak, dense afterimages and a camera push.
+  - Feel pass (2026-11-28, owner: "the control and movement could feel slightly better"):
+    up/down movement and dashes are 1.3x faster in metres (`SCREEN_Y_COMP`: at the 2:1
+    camera a metre up the screen is half the pixels of one across, so up/down felt like half
+    speed); a change of direction swings the velocity round and keeps its speed
+    (`TURN_RATE`; a reversal still brakes); rubbing a wall at a shallow angle (a diagonal
+    corridor run with one key) keeps 95% of the speed (`WALL_GLIDE`); analog sticks reach
+    full speed at ~75% tilt (`STICK_GAIN`); the camera's run lead is eased on its own, so
+    starting, stopping and dashing don't lurch the view (`GameCamera._lead`).
 - **Abilities:** Q Shock Nova, E Seeker Swarm, RMB **Hellfire Saber** (`blade.gd`; the
   owner found the old whip pointless, so it was removed 2026-11-27). Melee is part of
   moving, so it sits on RMB for fast presses:
@@ -311,11 +319,12 @@ All of this is playable, and a bot plays the whole route without errors:
     (`player_hit`, whole body, 16 dirs × 3 frames: the blow lands, stagger, recover, facing
     the attacker) plays at most every 0.5 s and not while running flat out (it would skate).
     Movement is never locked by it. `--hit-at=S` lands a 10-damage hit at S s, then every 1.5 s.
-  - **Idle:** standing still for 0.6 s without firing (with the twin pistols out), he drops
-    into a relaxed loop (`player_idle`, whole body, 16 dirs × 6 frames over 2 s): pistols
-    lowered at his sides like the design, breathing, coat and scarf stirring. Moving,
-    firing, a swing, an ability or a hit snaps him back to the aiming stance. The other
-    guns keep the aiming stance (the idle sheet holds the pistols).
+  - **Idle:** standing still for 0.6 s without firing, he drops into a relaxed loop (whole
+    body, 16 dirs × 6 frames over 2 s, one per torso): `player_idle` pistols lowered at his
+    sides like the design, `player_idle_shotgun` the blunderbuss carried at the hip muzzle
+    down, `player_idle_arc` the stormcaller cradled across the body, `player_idle_rail` the
+    longshot resting on his shoulder; breathing, coat and scarf stirring. Moving, firing, a
+    swing, an ability or a hit snaps him back to the aiming stance.
   - All the whole-body animations (dash, flinch, idle, death) are drawn on the legs sprite
     with the torso hidden (`PlayerVisual._set_body`); a saber swing keeps the two layers.
 - **Enemies** (internal ids stay `mite/spitter/brute/bloater`; names and art are themed):
@@ -425,7 +434,7 @@ All of this is playable, and a bot plays the whole route without errors:
   - Procedural SFX and layered music.
   - Gold-diamond HUD and minimap.
 - **Performance:**
-  - Low/Medium/High presets (F4, auto-picked by GPU, auto step-down below 45 FPS).
+  - Low/Medium/High presets (V, auto-picked by GPU, auto step-down below 45 FPS).
   - VRAM-compressed sprites (~122 MB).
   - Tiered static lights and a 1080p render cap on large screens.
   - F3 overlay.
@@ -584,7 +593,8 @@ models are made from primitives in code, then rendered through a custom stylizer
     heavy 6, thrust 2 frames, 16 dirs; poses keyed in `SWING_KEYS`/`THRUST_KEYS`) and
     `-- dash` the full-body dash (`DASH_POSES`), ~45 min for both in two parallel
     processes; `-- death` the full-body death (`DEATH_POSES`), ~15 min; `-- hit` the flinch
-    (`HIT_POSES`) and `-- idle` the idle loop (`pose_idle`), ~20 min in two processes. The HUD portrait is not rendered any more: it is
+    (`HIT_POSES`) and `-- idle` the idle loop (`pose_idle`), ~20 min in two processes;
+    `-- idles` the long guns' idle loops (holds in `IDLE_GUNS`), ~45 min in three. The HUD portrait is not rendered any more: it is
     cut from the design art with `tools/ui/portrait_from_art.py ART CX CY SIZE`
     (`-- portrait` still renders one from the model).
   - `build_enemies.py`: hound/witch/legion/skull, one sheet per animation; ~20 min per

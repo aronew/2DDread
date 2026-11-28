@@ -309,7 +309,7 @@ func _auto_quality(dt: float) -> void:
 		_auto_steps += 1
 		var i: int = maxi(0, Game.PRESET_ORDER.find(Game.preset) - 1)
 		Game.set_preset(Game.PRESET_ORDER[i], false)
-		Events.message.emit("LOW FPS (%d): GRAPHICS -> %s   [F4 to change]" % [fps, Game.preset.to_upper()], Color(1.0, 0.8, 0.4))
+		Events.message.emit("LOW FPS (%d): GRAPHICS -> %s   [V to change]" % [fps, Game.preset.to_upper()], Color(1.0, 0.8, 0.4))
 
 
 ## Load every enemy sheet and fire each particle pool once off-screen, so the

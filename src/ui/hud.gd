@@ -195,13 +195,13 @@ class HudDraw extends Control:
 		if get_parent().paused_menu:
 			draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0.02, 0.03, 0.7))
 			_text(Vector2(0, vs.y * 0.42), "PAUSED", 72, Color(0.85, 0.95, 1.0), bold, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 10)
-			_text(Vector2(0, vs.y * 0.42 + 60), "ESC resume   ·   R restart run   ·   Q quit   ·   F4 graphics: %s" % Game.preset.to_upper(), 22, Color(0.7, 0.8, 0.85), null, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+			_text(Vector2(0, vs.y * 0.42 + 60), "ESC resume   ·   R restart run   ·   Q quit   ·   V graphics: %s" % Game.preset.to_upper(), 22, Color(0.7, 0.8, 0.85), null, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 		if Game.debug:
 			_text(Vector2(20, 30), "FPS %d (%.1f ms)  script %.1f ms  draw calls %d  VRAM %d MB" % [Engine.get_frames_per_second(),
 				1000.0 / maxf(1.0, Engine.get_frames_per_second()), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0], 18, Color(0.6, 1.0, 0.6))
-			_text(Vector2(20, 54), "graphics %s [F4]  lights %d  enemies %d  projectiles %d  GPU %s" % [Game.preset.to_upper(),
+			_text(Vector2(20, 54), "graphics %s [V]  lights %d  enemies %d  projectiles %d  GPU %s" % [Game.preset.to_upper(),
 				Game.dungeon.light_count() if Game.dungeon else 0, Game.living_enemies(),
 				Game.projectiles.list.size() if Game.projectiles else 0, RenderingServer.get_video_adapter_name()], 16, Color(0.6, 1.0, 0.6))
 		if not get_tree().paused:
