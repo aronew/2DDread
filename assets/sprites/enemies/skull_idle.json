@@ -1,0 +1,19 @@
+{
+ "name": "skull_idle",
+ "frame_w": 176,
+ "frame_h": 216,
+ "origin": [
+  88,
+  184
+ ],
+ "rows": 16,
+ "cols": 6,
+ "files": {
+  "color": "skull_idle_c.png",
+  "normal": "skull_idle_n.png",
+  "emit": "skull_idle_e.png"
+ },
+ "dirs": 16,
+ "frames": 6,
+ "anim": "idle"
+}

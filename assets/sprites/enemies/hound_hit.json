@@ -1,0 +1,19 @@
+{
+ "name": "hound_hit",
+ "frame_w": 200,
+ "frame_h": 184,
+ "origin": [
+  100,
+  126
+ ],
+ "rows": 16,
+ "cols": 4,
+ "files": {
+  "color": "hound_hit_c.png",
+  "normal": "hound_hit_n.png",
+  "emit": "hound_hit_e.png"
+ },
+ "dirs": 16,
+ "frames": 4,
+ "anim": "hit"
+}

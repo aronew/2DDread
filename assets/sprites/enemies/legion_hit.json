@@ -1,0 +1,19 @@
+{
+ "name": "legion_hit",
+ "frame_w": 272,
+ "frame_h": 360,
+ "origin": [
+  136,
+  274
+ ],
+ "rows": 16,
+ "cols": 4,
+ "files": {
+  "color": "legion_hit_c.png",
+  "normal": "legion_hit_n.png",
+  "emit": "legion_hit_e.png"
+ },
+ "dirs": 16,
+ "frames": 4,
+ "anim": "hit"
+}

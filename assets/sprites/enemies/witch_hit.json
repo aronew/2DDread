@@ -1,0 +1,19 @@
+{
+ "name": "witch_hit",
+ "frame_w": 200,
+ "frame_h": 264,
+ "origin": [
+  100,
+  224
+ ],
+ "rows": 16,
+ "cols": 4,
+ "files": {
+  "color": "witch_hit_c.png",
+  "normal": "witch_hit_n.png",
+  "emit": "witch_hit_e.png"
+ },
+ "dirs": 16,
+ "frames": 4,
+ "anim": "hit"
+}
