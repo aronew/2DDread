@@ -1,0 +1,19 @@
+{
+ "name": "talos_attack",
+ "frame_w": 400,
+ "frame_h": 430,
+ "origin": [
+  200,
+  320
+ ],
+ "rows": 8,
+ "cols": 7,
+ "files": {
+  "color": "talos_attack_c.png",
+  "normal": "talos_attack_n.png",
+  "emit": "talos_attack_e.png"
+ },
+ "dirs": 8,
+ "frames": 7,
+ "anim": "attack"
+}

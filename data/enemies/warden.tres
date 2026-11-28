@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"warden"
 display_name = "Ribbound Warden"
-max_hp = 950.0
+max_hp = 700.0
 speed_m = 2.2
 accel_m = 10.0
 radius_m = 1.15

@@ -27,7 +27,7 @@ var _lava := false
 ## them (the shore before it, once its exit portal has been reached).
 const SHORES := {
 	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": "", "breed": "mite"},
-	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple", "breed": "mite"},
+	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple", "breed": "cinder"},
 }
 
 

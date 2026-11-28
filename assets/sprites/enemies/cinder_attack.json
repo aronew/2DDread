@@ -1,0 +1,19 @@
+{
+ "name": "cinder_attack",
+ "frame_w": 300,
+ "frame_h": 250,
+ "origin": [
+  150,
+  175
+ ],
+ "rows": 8,
+ "cols": 6,
+ "files": {
+  "color": "cinder_attack_c.png",
+  "normal": "cinder_attack_n.png",
+  "emit": "cinder_attack_e.png"
+ },
+ "dirs": 8,
+ "frames": 6,
+ "anim": "attack"
+}

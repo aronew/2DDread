@@ -1,0 +1,19 @@
+{
+ "name": "warden_attack",
+ "frame_w": 420,
+ "frame_h": 440,
+ "origin": [
+  210,
+  330
+ ],
+ "rows": 8,
+ "cols": 7,
+ "files": {
+  "color": "warden_attack_c.png",
+  "normal": "warden_attack_n.png",
+  "emit": "warden_attack_e.png"
+ },
+ "dirs": 8,
+ "frames": 7,
+ "anim": "attack"
+}

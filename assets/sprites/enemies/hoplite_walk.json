@@ -1,0 +1,19 @@
+{
+ "name": "hoplite_walk",
+ "frame_w": 360,
+ "frame_h": 360,
+ "origin": [
+  180,
+  272
+ ],
+ "rows": 8,
+ "cols": 8,
+ "files": {
+  "color": "hoplite_walk_c.png",
+  "normal": "hoplite_walk_n.png",
+  "emit": "hoplite_walk_e.png"
+ },
+ "dirs": 8,
+ "frames": 8,
+ "anim": "walk"
+}

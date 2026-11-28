@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"talos"
 display_name = "Talos Remnant"
-max_hp = 1100.0
+max_hp = 800.0
 speed_m = 2.5
 accel_m = 10.0
 radius_m = 1.1

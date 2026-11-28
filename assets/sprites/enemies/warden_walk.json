@@ -1,0 +1,19 @@
+{
+ "name": "warden_walk",
+ "frame_w": 420,
+ "frame_h": 440,
+ "origin": [
+  210,
+  330
+ ],
+ "rows": 8,
+ "cols": 8,
+ "files": {
+  "color": "warden_walk_c.png",
+  "normal": "warden_walk_n.png",
+  "emit": "warden_walk_e.png"
+ },
+ "dirs": 8,
+ "frames": 8,
+ "anim": "walk"
+}

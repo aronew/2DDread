@@ -1,0 +1,19 @@
+{
+ "name": "hoplite_attack",
+ "frame_w": 360,
+ "frame_h": 360,
+ "origin": [
+  180,
+  272
+ ],
+ "rows": 8,
+ "cols": 6,
+ "files": {
+  "color": "hoplite_attack_c.png",
+  "normal": "hoplite_attack_n.png",
+  "emit": "hoplite_attack_e.png"
+ },
+ "dirs": 8,
+ "frames": 6,
+ "anim": "attack"
+}

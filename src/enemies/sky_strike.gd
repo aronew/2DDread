@@ -76,6 +76,8 @@ func _draw() -> void:
 
 
 func _impact() -> void:
+	if not is_instance_valid(source):
+		source = null   # the thrower died while its glob was in the air
 	if is_instance_valid(_tele):
 		_tele.cancel()
 	var col := Color(1.0, 0.3, 0.9) if kind == "venom" else (Color(1.0, 0.5, 0.15) if kind == "fire" else Color(0.6, 0.58, 0.55))

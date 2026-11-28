@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"hoplite"
 display_name = "Ash Hoplite"
-max_hp = 300.0
+max_hp = 240.0
 speed_m = 3.7
 accel_m = 16.0
 radius_m = 0.7
