@@ -8,6 +8,13 @@ enum S { SPAWN, CHASE, WINDUP, ATTACK, RECOVER, STAGGER, DEAD }
 
 const SHEET_DIR := "res://assets/sprites/enemies/"
 const NOISE := preload("res://src/vfx/noise_tex.tres")
+## Idle and hit reactions (data.sheet_idle / sheet_hit; frames: the blow lands, recoil,
+## reeling, recovering). A flinch never covers a wind-up or an attack, so telegraphs stay
+## readable; while staggered the reeling frames rock back and forth.
+const FLINCH_T := 0.2
+const FLINCH_EVERY := 0.4      # an elite flinches half as often
+const IDLE_SPEED_M := 0.35     # slower than this: the idle loop
+const IDLE_LOOP := 1.6
 
 var data: EnemyData
 var gpos := Vector2.ZERO
@@ -47,6 +54,12 @@ var mat: ShaderMaterial
 var overlay: EnemyOverlay
 var _sheet_move
 var _sheet_attack
+var _sheet_idle = null
+var _sheet_hit = null
+var _flinch_t := -1.0
+var _last_flinch := -99.0
+var _idle_t := randf()         # each starts at its own point of the loop, so packs don't breathe in step
+var dev_hold := false          # dev (--enemy-pose): no AI, stands where it was put
 var _anim_phase := 0.0
 var _attack_frame := -1.0
 var _flash := 0.0
@@ -90,6 +103,10 @@ func setup(d: EnemyData, g: Vector2, opts := {}) -> void:
 func _ready() -> void:
 	_sheet_move = SheetDB.get_sheet(SHEET_DIR + data.sheet_move)
 	_sheet_attack = SheetDB.get_sheet(SHEET_DIR + data.sheet_attack)
+	if data.sheet_idle != "" and FileAccess.file_exists(SHEET_DIR + data.sheet_idle + ".json"):
+		_sheet_idle = SheetDB.get_sheet(SHEET_DIR + data.sheet_idle)
+	if data.sheet_hit != "" and FileAccess.file_exists(SHEET_DIR + data.sheet_hit + ".json"):
+		_sheet_hit = SheetDB.get_sheet(SHEET_DIR + data.sheet_hit)
 	var vs: float = data.visual_scale * (1.22 if is_elite else 1.0)
 	shadow = VFX.make_shadow(radius * 1.25)
 	add_child(shadow)
@@ -198,7 +215,10 @@ func _process(dt: float) -> void:
 				state = S.CHASE
 				state_t = 0.0
 		_:
-			think(dt)
+			if dev_hold:
+				vel = Vector2.ZERO
+			else:
+				think(dt)
 	_integrate(dt)
 	_update_visual(dt)
 
@@ -302,13 +322,30 @@ func _set_param(n: String, v) -> void:
 
 func _update_visual(dt: float) -> void:
 	var d := Iso.dir_index(facing, _sheet_move.dirs)   # 16, or 8 for the huge boss
+	if _flinch_t >= 0.0:
+		_flinch_t += dt
+		if _flinch_t >= FLINCH_T or _attack_frame >= 0.0:
+			_flinch_t = -1.0
+	var spd := vel.length() / Iso.PX_PER_M
 	if _attack_frame >= 0.0:
 		_set_sheet(_sheet_attack)
 		var f: int = clampi(int(_attack_frame * _sheet_attack.cols), 0, _sheet_attack.cols - 1)
 		body.region_rect = _sheet_attack.region(d, f)
+	elif state == S.STAGGER and _sheet_hit != null:
+		# reeling: the blow, the recoil, then dazed, rocking between the two reeling frames
+		_set_sheet(_sheet_hit)
+		var f := 0 if state_t < 0.07 else (1 if state_t < 0.16 else 2 - int(state_t / 0.2) % 2)
+		body.region_rect = _sheet_hit.region(d, f)
+	elif _flinch_t >= 0.0 and _sheet_hit != null:
+		_set_sheet(_sheet_hit)
+		var f := 0 if _flinch_t < 0.06 else (1 if _flinch_t < 0.13 else 3)
+		body.region_rect = _sheet_hit.region(d, f)
+	elif spd < IDLE_SPEED_M and _sheet_idle != null:
+		_set_sheet(_sheet_idle)
+		_idle_t = fposmod(_idle_t + dt / IDLE_LOOP, 1.0)
+		body.region_rect = _sheet_idle.region(d, int(_idle_t * _sheet_idle.cols) % _sheet_idle.cols)
 	else:
 		_set_sheet(_sheet_move)
-		var spd := vel.length() / Iso.PX_PER_M
 		_anim_phase = fposmod(_anim_phase + spd * dt / data.stride_m, 1.0)
 		var f: int = int(_anim_phase * _sheet_move.cols) % _sheet_move.cols
 		body.region_rect = _sheet_move.region(d, f)
@@ -428,6 +465,12 @@ func take_damage(info: DamageInfo) -> float:
 		if not info.is_dot:
 			_hit_punch = minf(1.0, 0.55 + amt / maxf(1.0, max_hp) * 2.5)
 	_show_bar_t = 3.0
+	if not info.is_dot and not data.boss and _sheet_hit != null and (state == S.CHASE or state == S.RECOVER):
+		# flinch (not over a wind-up or an attack: those must stay readable)
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _last_flinch >= FLINCH_EVERY * (2.0 if is_elite else 1.0):
+			_last_flinch = now
+			_flinch_t = 0.0
 	if info.knockback > 0.0 and info.direction != Vector2.ZERO:
 		var kb := info.knockback / maxf(0.3, data.mass)
 		if state == S.STAGGER:

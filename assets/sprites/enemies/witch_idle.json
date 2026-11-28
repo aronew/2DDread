@@ -1,0 +1,19 @@
+{
+ "name": "witch_idle",
+ "frame_w": 200,
+ "frame_h": 264,
+ "origin": [
+  100,
+  224
+ ],
+ "rows": 16,
+ "cols": 6,
+ "files": {
+  "color": "witch_idle_c.png",
+  "normal": "witch_idle_n.png",
+  "emit": "witch_idle_e.png"
+ },
+ "dirs": 16,
+ "frames": 6,
+ "anim": "idle"
+}

@@ -518,6 +518,30 @@ func _parse_args() -> void:
 			tm.timeout.connect(hit_fn)
 			add_child(tm)
 			tm.start())
+	if opts.has("enemy-pose"):
+		# dev: one of each regular enemy in a row beyond the player, facing him (and the
+		# camera), held still (no AI):
+		# their idle loops, then a light hit at N s (a flinch), then a stagger 1.5 s later
+		# (reeling). Use with --look.
+		var at := float(opts["enemy-pose"])
+		var row := []
+		var ids := ["mite", "spitter", "brute", "bloater"]
+		for k in ids.size():
+			var g: Vector2 = player.gpos + Vector2(Iso.m(-3.6 + 2.4 * k), Iso.m(-3.0))
+			var e := spawn_enemy(ids[k], g)
+			e.dev_hold = true
+			e.facing = (player.gpos - g).normalized()
+			row.append(e)
+		get_tree().create_timer(at).timeout.connect(func():
+			for e in row:
+				if is_instance_valid(e) and e.alive:
+					var d := DamageInfo.make(1.0, DamageInfo.Type.PHYSICAL, null)
+					d.direction = (e.gpos - player.gpos).normalized()
+					e.take_damage(d))
+		get_tree().create_timer(at + 1.5).timeout.connect(func():
+			for e in row:
+				if is_instance_valid(e) and e.alive:
+					e._stagger())
 	if opts.has("die-at"):
 		# dev: the player drops dead after N seconds, knocked back from where he aims (to
 		# look at the death animation; with --look it plays in an empty room)

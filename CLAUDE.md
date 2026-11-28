@@ -334,6 +334,17 @@ All of this is playable, and a bot plays the whole route without errors:
     back, slam + charge, stuns itself on walls.
   - **Flaming Skull** (`bloater`): flying kamikaze that hurts enemies too.
   - **Elite affix layer:** frenzied, shielded, volatile, molten.
+  - **Idle and hit reactions (2026-11-28):** the four regular enemies have an idle loop
+    (`<name>_idle`, 16 dirs × 6: the hound sniffing about and panting, the witch weaving
+    over her orb, the legionnaire on guard, the skull bobbing with its jaw chattering),
+    played whenever one stands still, and a hit sheet (`<name>_hit`, 16 dirs × 4: the blow
+    lands, recoil, reeling, recovering). Hits flinch them (at most every 0.4 s, elites half
+    as often, never over a wind-up or an attack, so telegraphs stay readable); while
+    staggered they reel, rocking between the reeling frames (the legionnaire's shield
+    drops: he's open). `EnemyData.sheet_idle` / `sheet_hit`; empty for the boss (a titan
+    doesn't flinch at bullets) and the spiderlings (titan sheets). `--look=X,Y
+    --enemy-pose=S` lines one of each up beyond the player, held still: idle, a hit at S s,
+    staggered 1.5 s later.
   - **Boss: Arachne, the Titan Weaver** (`titan`, `src/enemies/titan.gd`, room 7), after
     **the owner's own titan design** (a mockup they made, 2026-11-28; follow it closely): a
     colossal spider (~7 m) of purple chitin with glowing magenta cracks, a bone skull mask
@@ -574,7 +585,8 @@ models are made from primitives in code, then rendered through a custom stylizer
     `-- idles` the long guns' idle loops (holds in `IDLE_GUNS`), ~45 min in three. The HUD portrait is not rendered any more: it is
     cut from the design art with `tools/ui/portrait_from_art.py ART CX CY SIZE`
     (`-- portrait` still renders one from the model).
-  - `build_enemies.py`: hound/witch/legion/skull, one sheet per animation; ~20 min per
+  - `build_enemies.py`: hound/witch/legion/skull (move, attack, idle, hit), one sheet per
+    animation (`-- hound:idle,hit` renders only those); ~20 min per
     pair. Run two processes in parallel.
   - `build_env.py`: 19 floor kinds (11 floors, then 8 bridge decks), 10 wall kinds (incl.
     freestanding `pillar` and `pillar_broken`, legend `O`/`Q`, and `cut`, a waist-high
@@ -713,7 +725,7 @@ godot --path . -- --start=gallery --depth=2 --gfx=low                 # jump to 
   enclosed by towering walls like the mockup's. Interior walls stay 3 m and near walls
   are cut low, so walls never hide the fight.
 - **Other dev flags:** `--shots=DIR --shot-every=S` (screenshots), `--inv-shot`
-  (inventory test), `--dmg-mult=N` (forced deaths), `--die-at=S` (the player dies at S s), `--hit-at=S` (a hit at S s, then every 1.5 s), `--bench=S` (avg FPS),
+  (inventory test), `--dmg-mult=N` (forced deaths), `--die-at=S` (the player dies at S s), `--hit-at=S` (a hit at S s, then every 1.5 s), `--enemy-pose=S` (with `--look`: the four regular enemies held still, hit at S s, staggered at S+1.5), `--bench=S` (avg FPS),
   `--g-<setting>=v` (per-setting overrides).
 - **Headless cloud containers:** run rendered screenshots with
   `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 --fixed-fps 30 --audio-driver Dummy -- --bot --start=hatchery --shots=/tmp/s --shot-every=2 --quit-after=8`.

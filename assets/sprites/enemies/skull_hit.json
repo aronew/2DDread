@@ -1,0 +1,19 @@
+{
+ "name": "skull_hit",
+ "frame_w": 176,
+ "frame_h": 216,
+ "origin": [
+  88,
+  184
+ ],
+ "rows": 16,
+ "cols": 4,
+ "files": {
+  "color": "skull_hit_c.png",
+  "normal": "skull_hit_n.png",
+  "emit": "skull_hit_e.png"
+ },
+ "dirs": 16,
+ "frames": 4,
+ "anim": "hit"
+}

@@ -1,0 +1,19 @@
+{
+ "name": "legion_idle",
+ "frame_w": 272,
+ "frame_h": 360,
+ "origin": [
+  136,
+  274
+ ],
+ "rows": 16,
+ "cols": 6,
+ "files": {
+  "color": "legion_idle_c.png",
+  "normal": "legion_idle_n.png",
+  "emit": "legion_idle_e.png"
+ },
+ "dirs": 16,
+ "frames": 6,
+ "anim": "idle"
+}
