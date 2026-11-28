@@ -1,0 +1,19 @@
+{
+ "name": "votary_float",
+ "frame_w": 300,
+ "frame_h": 340,
+ "origin": [
+  150,
+  270
+ ],
+ "rows": 8,
+ "cols": 6,
+ "files": {
+  "color": "votary_float_c.png",
+  "normal": "votary_float_n.png",
+  "emit": "votary_float_e.png"
+ },
+ "dirs": 8,
+ "frames": 6,
+ "anim": "float"
+}

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinder"
+display_name = "Cinder Hound"
+max_hp = 70.0
+speed_m = 7.2
+accel_m = 40.0
+radius_m = 0.45
+hit_height_m = 0.6
+mass = 1.0
+stagger_threshold = 28.0
+stagger_time = 0.7
+turn_rate = 15.0
+damage = 15.0
+attack_range_m = 3.6
+attack_cooldown = 1.2
+telegraph_time = 0.34
+xp = 8
+loot_chance = 0.03
+sheet_move = "cinder_run"
+sheet_attack = "cinder_attack"
+stride_m = 1.9
+blood_color = Color(1, 0.45, 0.12, 1)
+death_size = 0.9

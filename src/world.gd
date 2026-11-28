@@ -26,9 +26,14 @@ var _lava := false
 ## The shores the ferry sails to: title, the extra depths of difficulty, and what unlocks
 ## them (the shore before it, once its exit portal has been reached).
 const SHORES := {
-	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": ""},
-	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple"},
+	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": "", "breed": "mite"},
+	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple", "breed": "cinder"},
 }
+
+
+## What bone nests breed on this shore (hellhounds in the temple, Cinder Hounds in the Phlegethon).
+func nest_breed() -> String:
+	return String(SHORES[level_kind]["breed"]) if SHORES.has(level_kind) else "mite"
 var bot: BotDriver
 var _bg_mat: ShaderMaterial
 var _bg_rect: ColorRect
@@ -370,6 +375,13 @@ func spawn_enemy(id: String, g: Vector2, opts := {}) -> Enemy:
 		"brute": e = Brute.new()
 		"bloater": e = Bloater.new()
 		"titan": e = Titan.new()
+		# the Phlegethon's own (the owner's Ashen Underworld roster)
+		"hoplite": e = Hoplite.new()
+		"warden": e = Warden.new()
+		"talos": e = TalosRemnant.new()
+		"cinder": e = CinderHound.new()
+		"votary": e = Votary.new()
+		"amphora": e = Amphora.new()
 		_:
 			push_warning("unknown enemy " + id)
 			return null
@@ -518,6 +530,30 @@ func _parse_args() -> void:
 			tm.timeout.connect(hit_fn)
 			add_child(tm)
 			tm.start())
+	if opts.has("enemy-pose"):
+		# dev: one of each regular enemy in a row beyond the player, facing him (and the
+		# camera), held still (no AI):
+		# their idle loops, then a light hit at N s (a flinch), then a stagger 1.5 s later
+		# (reeling). Use with --look.
+		var at := float(opts["enemy-pose"])
+		var row := []
+		var ids := ["mite", "spitter", "brute", "bloater"]
+		for k in ids.size():
+			var g: Vector2 = player.gpos + Vector2(Iso.m(-3.6 + 2.4 * k), Iso.m(-3.0))
+			var e := spawn_enemy(ids[k], g)
+			e.dev_hold = true
+			e.facing = (player.gpos - g).normalized()
+			row.append(e)
+		get_tree().create_timer(at).timeout.connect(func():
+			for e in row:
+				if is_instance_valid(e) and e.alive:
+					var d := DamageInfo.make(1.0, DamageInfo.Type.PHYSICAL, null)
+					d.direction = (e.gpos - player.gpos).normalized()
+					e.take_damage(d))
+		get_tree().create_timer(at + 1.5).timeout.connect(func():
+			for e in row:
+				if is_instance_valid(e) and e.alive:
+					e._stagger())
 	if opts.has("die-at"):
 		# dev: the player drops dead after N seconds, knocked back from where he aims (to
 		# look at the death animation; with --look it plays in an empty room)

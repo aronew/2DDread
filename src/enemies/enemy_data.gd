@@ -31,6 +31,11 @@ extends Resource
 @export_group("Presentation")
 @export var sheet_move := "mite_run"
 @export var sheet_attack := "mite_attack"
+## Optional: a loop played while it stands still, and the hit reaction (the blow lands,
+## recoil, reeling, recovering: a flinch on hits, the reeling frames while staggered).
+## Empty = none (the boss): it keeps its move frame when still and only squashes when hit.
+@export var sheet_idle := ""
+@export var sheet_hit := ""
 @export var stride_m := 1.4
 @export var visual_scale := 1.0
 ## Multiplies the sprite colour (brighten dark silhouettes without re-rendering)

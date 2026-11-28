@@ -163,7 +163,7 @@ func _spawn_beat(r: Room, b: Dictionary) -> void:
 		var id: String = entry[0]
 		var n: int = entry[1]
 		var opts: Dictionary = entry[2] if entry.size() > 2 else {}
-		if Game.depth >= 2 and id == "mite":
+		if Game.depth >= 2 and (id == "mite" or id == "cinder"):
 			n += Game.depth - 1
 		for i in n:
 			var g: Vector2
@@ -172,7 +172,7 @@ func _spawn_beat(r: Room, b: Dictionary) -> void:
 				var ar: Array = opts["area"]
 				var rect := Rect2i(ar[0], ar[1], ar[2] - ar[0] + 1, ar[3] - ar[1] + 1)
 				g = dungeon.random_floor_in(rect, pl.gpos, Iso.m(4.0), _rng, false)
-			elif opts.has("elite") or id == "brute":
+			elif opts.has("elite") or id in ["brute", "warden", "talos"]:
 				g = dungeon.random_floor_in(r.rect, pl.gpos, Iso.m(8.0), _rng, true)
 			else:
 				# groups arrive from 3 directions around the player, including behind

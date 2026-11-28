@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"amphora"
+display_name = "Amphora Spitter"
+max_hp = 190.0
+speed_m = 1.9
+accel_m = 10.0
+radius_m = 0.6
+hit_height_m = 1.0
+mass = 4.0
+stagger_threshold = 70.0
+stagger_time = 1.0
+turn_rate = 4.0
+damage = 20.0
+attack_range_m = 11.0
+attack_cooldown = 2.3
+telegraph_time = 0.85
+xp = 18
+loot_chance = 0.1
+yankable = false
+sheet_move = "amphora_walk"
+sheet_attack = "amphora_attack"
+stride_m = 1.1
+blood_color = Color(1, 0.5, 0.15, 1)
+impact_style = "metal"
+death_size = 1.3

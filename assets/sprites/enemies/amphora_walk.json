@@ -1,0 +1,19 @@
+{
+ "name": "amphora_walk",
+ "frame_w": 230,
+ "frame_h": 240,
+ "origin": [
+  115,
+  190
+ ],
+ "rows": 8,
+ "cols": 6,
+ "files": {
+  "color": "amphora_walk_c.png",
+  "normal": "amphora_walk_n.png",
+  "emit": "amphora_walk_e.png"
+ },
+ "dirs": 8,
+ "frames": 6,
+ "anim": "walk"
+}

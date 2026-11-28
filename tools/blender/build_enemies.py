@@ -1,4 +1,5 @@
-"""Underworld enemy roster, ink/cel-shaded, 16 directions, one sheet per animation.
+"""Underworld enemy roster, ink/cel-shaded, 16 directions, one sheet per animation
+(move, attack, idle, hit; the boss has move and attack only).
 
 Gameplay roles (ids in data/enemies stay stable):
   hound  -> mite     fast flanking swarmer, pounce bite
@@ -123,6 +124,41 @@ def hound_bite(R, t):
         knee.rotation_euler = (0, 0.4 if front else -0.5, 0)
 
 
+def hound_idle(R, t):
+    # standing, flanks heaving, head low and sweeping (sniffing for the hunter), panting
+    p = t * 2 * math.pi
+    for hip, knee, front, s in R["legs"]:
+        hip.rotation_euler = (0, 0.06 if front else -0.05, 0)
+        knee.rotation_euler = (0, 0.12 if front else -0.18, 0)
+    R["body"].location = (0, 0, 0.6 + 0.012 * math.sin(p))
+    R["body"].rotation_euler = (0, 0.04 + 0.015 * math.sin(p), 0)
+    R["head"].rotation_euler = (0, 0.14 + 0.05 * math.sin(p * 2), 0.2 * math.sin(p))
+    R["jaw"].rotation_euler = (0, 0.22 + 0.14 * math.sin(p * 2), 0)
+    R["tail"].rotation_euler = (0.3 * math.sin(p), 0.25, 0)
+
+
+# hit reaction keys (also the stagger: frames 1-2 alternate while dazed):
+# the blow lands, recoil, reeling, recovering
+HOUND_HIT = (
+    dict(fwd=-0.12, z=0.64, pitch=-0.25, roll=0.0, head=(-0.35, 0.0), jaw=0.55, fl=0.35, bl=0.3),
+    dict(fwd=-0.16, z=0.55, pitch=-0.08, roll=-0.12, head=(-0.1, 0.4), jaw=0.4, fl=0.1, bl=0.5),
+    dict(fwd=-0.12, z=0.54, pitch=0.12, roll=0.25, head=(0.35, -0.25), jaw=0.3, fl=-0.2, bl=0.35),
+    dict(fwd=-0.05, z=0.6, pitch=0.0, roll=0.05, head=(0.05, 0.0), jaw=0.2, fl=0.05, bl=0.05),
+)
+
+
+def hound_hit(R, t):
+    k = HOUND_HIT[int(round(t * len(HOUND_HIT))) % len(HOUND_HIT)]
+    for hip, knee, front, s in R["legs"]:
+        hip.rotation_euler = (0.08 * s, k["fl"] if front else -k["bl"], 0)
+        knee.rotation_euler = (0, 0.3 if front else -0.4, 0)
+    R["body"].location = (k["fwd"], 0, k["z"])
+    R["body"].rotation_euler = (k["roll"], k["pitch"], 0)
+    R["head"].rotation_euler = (0, k["head"][0], k["head"][1])
+    R["jaw"].rotation_euler = (0, k["jaw"], 0)
+    R["tail"].rotation_euler = (0.2, -0.3, 0)
+
+
 # =================================================================== HEX WITCH
 
 def witch(M):
@@ -186,6 +222,36 @@ def witch_cast(R, t):
     R["body"].rotation_euler = (0, lean, 0)
     R["body"].location.z = 0.55
     R["cape"].rotation_euler = (0, 0.3 + 0.2 * k, 0)
+
+
+def witch_idle(R, t):
+    # hovering in place: a slow bob and turn, hands weaving over the orb, the cape stirring
+    p = t * 2 * math.pi
+    R["body"].location = (0, 0, 0.55 + 0.05 * math.sin(p))
+    R["body"].rotation_euler = (0.03 * math.sin(p + 1), 0.02, 0.06 * math.sin(p))
+    R["head"].rotation_euler = (0, 0.05 * math.sin(p + 0.5), 0.14 * math.sin(p))
+    R["cape"].rotation_euler = (0.08 * math.sin(p + 1), 0.22 + 0.1 * math.sin(p), 0)
+    R["arm"].rotation_euler = (0.15 * math.sin(p), -0.25 + 0.2 * math.sin(p + 1.2), 0)
+    s = 1.0 + 0.15 * math.sin(p * 2)
+    R["orb"].scale = (s, s, s)
+
+
+WITCH_HIT = (
+    dict(z=0.62, roll=0.0, pitch=-0.32, head=-0.3, arm=-0.8, orb=0.7, cape=0.65),
+    dict(z=0.56, roll=0.16, pitch=-0.15, head=-0.1, arm=-0.3, orb=0.8, cape=0.5),
+    dict(z=0.45, roll=-0.12, pitch=0.25, head=0.32, arm=0.5, orb=0.6, cape=0.15),
+    dict(z=0.52, roll=0.03, pitch=0.05, head=0.05, arm=0.0, orb=0.95, cape=0.3),
+)
+
+
+def witch_hit(R, t):
+    k = WITCH_HIT[int(round(t * len(WITCH_HIT))) % len(WITCH_HIT)]
+    R["body"].location = (0, 0, k["z"])
+    R["body"].rotation_euler = (k["roll"], k["pitch"], 0)
+    R["head"].rotation_euler = (0, k["head"], 0)
+    R["cape"].rotation_euler = (0, k["cape"], 0)
+    R["arm"].rotation_euler = (0, k["arm"], 0)
+    R["orb"].scale = (k["orb"],) * 3
 
 
 # =================================================================== SHADE LEGIONNAIRE
@@ -277,6 +343,40 @@ def legion_slam(R, t):
         knee.rotation_euler = (0, 0.25, 0)
 
 
+def legion_idle(R, t):
+    # on guard: feet apart, shield up, the sword low and restless, the skull turning
+    p = t * 2 * math.pi
+    for hip, knee, s in R["legs"]:
+        hip.rotation_euler = (0.06 * s, -0.14 if s > 0 else 0.12, 0)
+        knee.rotation_euler = (0, 0.12, 0)
+    R["body"].location = (0, 0, 1.14 + 0.012 * math.sin(p))
+    R["body"].rotation_euler = (0.02 * math.sin(p), 0.05 + 0.015 * math.sin(p), 0)
+    R["head"].rotation_euler = (0, 0.03 * math.sin(p + 1), 0.18 * math.sin(p))
+    R["sw"].rotation_euler = (0, 0.18 + 0.1 * math.sin(p + 0.6), 0)
+    R["sh"].rotation_euler = (0, -0.05 + 0.03 * math.sin(p), 0)
+
+
+# the reeling frame drops the shield: a staggered Legionnaire is open
+LEGION_HIT = (
+    dict(z=1.12, lean=-0.25, head=-0.3, sh=(0.3, 0.35), sw=-0.6, hips=(-0.1, 0.35), knee=0.15),
+    dict(z=1.08, lean=-0.1, head=-0.05, sh=(0.2, 0.3), sw=-0.2, hips=(-0.15, 0.3), knee=0.3),
+    dict(z=1.02, lean=0.25, head=0.35, sh=(0.1, 0.65), sw=0.45, hips=(-0.2, 0.2), knee=0.45),
+    dict(z=1.12, lean=0.05, head=0.05, sh=(0.0, 0.05), sw=0.15, hips=(-0.12, 0.12), knee=0.15),
+)
+
+
+def legion_hit(R, t):
+    k = LEGION_HIT[int(round(t * len(LEGION_HIT))) % len(LEGION_HIT)]
+    for hip, knee, s in R["legs"]:
+        hip.rotation_euler = (0.05 * s, k["hips"][0] if s > 0 else k["hips"][1], 0)
+        knee.rotation_euler = (0, k["knee"], 0)
+    R["body"].location = (0, 0, k["z"])
+    R["body"].rotation_euler = (0, k["lean"], 0)
+    R["head"].rotation_euler = (0, k["head"], 0)
+    R["sh"].rotation_euler = (k["sh"][0], k["sh"][1], 0)
+    R["sw"].rotation_euler = (0, k["sw"], 0)
+
+
 # =================================================================== FLAMING SKULL
 
 def skull(M):
@@ -328,6 +428,32 @@ def skull_prime(R, t):
     R["body"].location = (0.03 * math.sin(p * 3), 0.03 * math.cos(p * 5), 1.2)
     R["jaw"].rotation_euler = (0, 0.55, 0)
     _skull_flames(R, t + 0.37, 1.45)
+
+
+def skull_idle(R, t):
+    # hovering in place, bobbing and looking about, jaw chattering, the flames flickering
+    p = t * 2 * math.pi
+    R["body"].location = (0, 0, 1.2 + 0.05 * math.sin(p))
+    R["body"].rotation_euler = (0.06 * math.sin(p), 0.04, 0.12 * math.sin(p))
+    R["jaw"].rotation_euler = (0, 0.1 + 0.16 * max(0.0, math.sin(p * 3)), 0)
+    _skull_flames(R, t + 0.11, 0.9)
+
+
+SKULL_HIT = (
+    dict(fwd=-0.1, z=1.26, rot=(0.0, -0.5, 0.0), jaw=0.5, fire=0.7),
+    dict(fwd=-0.14, z=1.22, rot=(0.3, -0.2, 0.2), jaw=0.4, fire=0.8),
+    dict(fwd=-0.1, z=1.1, rot=(0.5, 0.2, 0.45), jaw=0.35, fire=0.6),
+    dict(fwd=-0.04, z=1.18, rot=(0.08, 0.0, 0.08), jaw=0.15, fire=1.0),
+)
+
+
+def skull_hit(R, t):
+    i = int(round(t * len(SKULL_HIT))) % len(SKULL_HIT)
+    k = SKULL_HIT[i]
+    R["body"].location = (k["fwd"], 0, k["z"])
+    R["body"].rotation_euler = k["rot"]
+    R["jaw"].rotation_euler = (0, k["jaw"], 0)
+    _skull_flames(R, 0.53 + i * 0.17, k["fire"])
 
 
 # =================================================================== TITAN: ARACHNE (boss)
@@ -458,21 +584,30 @@ def titan_slam(R, t):
 
 ENEMIES = {
     # name: (builder, frame (w,h,origin), {anim: (frames, pose_fn)})
-    "hound": (hound, (200, 184, (100, 126)), {"run": (8, hound_run), "attack": (6, hound_bite)}),
-    "witch": (witch, (200, 264, (100, 224)), {"float": (6, witch_float), "attack": (6, witch_cast)}),
-    "legion": (legion, (272, 360, (136, 274)), {"walk": (8, legion_walk), "attack": (7, legion_slam)}),
-    "skull": (skull, (176, 216, (88, 184)), {"fly": (6, skull_fly), "attack": (4, skull_prime)}),
+    # idle: a loop played while it stands still; hit: the blow lands, recoil, reeling,
+    # recovering (a flinch, and frames 1-2 alternate while it is staggered)
+    "hound": (hound, (200, 184, (100, 126)), {"run": (8, hound_run), "attack": (6, hound_bite),
+                                              "idle": (6, hound_idle), "hit": (4, hound_hit)}),
+    "witch": (witch, (200, 264, (100, 224)), {"float": (6, witch_float), "attack": (6, witch_cast),
+                                              "idle": (6, witch_idle), "hit": (4, witch_hit)}),
+    "legion": (legion, (272, 360, (136, 274)), {"walk": (8, legion_walk), "attack": (7, legion_slam),
+                                                "idle": (6, legion_idle), "hit": (4, legion_hit)}),
+    "skull": (skull, (176, 216, (88, 184)), {"fly": (6, skull_fly), "attack": (4, skull_prime),
+                                             "idle": (6, skull_idle), "hit": (4, skull_hit)}),
     # the boss is huge: 8 directions and no normal map keep its sheets' VRAM in check
     "titan": (titan, (760, 660, (380, 450)), {"walk": (6, titan_walk), "attack": (6, titan_slam)},
               {"dirs": 8, "passes": ("color", "emit")}),
 }
 
 
-def render_enemy(name):
+def render_enemy(name, only=None):
+    """Render an enemy's sheets: every animation, or only those named in `only`."""
     build, (fw, fh, org), anims = ENEMIES[name][:3]
     opts = ENEMIES[name][3] if len(ENEMIES[name]) > 3 else {}
     dirs = opts.get("dirs", DIRS)
     for anim, (nf, pose) in anims.items():
+        if only and anim not in only:
+            continue
         C.reset_scene()
         C.setup_lights()
         M = materials()
@@ -492,6 +627,8 @@ def render_enemy(name):
 
 if __name__ == "__main__":
     import sys
+    # names, or name:anim[,anim] for single animations (e.g. -- hound:idle,hit)
     what = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(ENEMIES.keys())
     for n in what:
-        render_enemy(n)
+        name, _, anims = n.partition(":")
+        render_enemy(name, anims.split(",") if anims else None)

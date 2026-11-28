@@ -15,6 +15,7 @@ var source = null
 var _hit := false
 var _fade := 1.0
 var _ember_t := 0.0
+var fire := false          # orange (the Talos Remnant's hammer) instead of the titan's magenta
 
 
 func setup(c: Vector2, max_radius: float, dur: float, dmg: float, src) -> void:
@@ -63,6 +64,9 @@ func eta(d: float) -> float:
 func _draw() -> void:
 	var w := Iso.m(WIDTH_M)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, Iso.K))
-	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(1.6, 0.3, 1.5, 0.35 * _fade), w * 2.2, true)
-	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(2.8, 0.6, 2.6, 0.9 * _fade), w * 0.7, true)
-	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(3.2, 2.4, 3.2, _fade), w * 0.18, true)
+	var c0 := Color(1.7, 0.6, 0.15) if fire else Color(1.6, 0.3, 1.5)
+	var c1 := Color(2.9, 1.2, 0.3) if fire else Color(2.8, 0.6, 2.6)
+	var c2 := Color(3.2, 2.6, 1.6) if fire else Color(3.2, 2.4, 3.2)
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(c0.r, c0.g, c0.b, 0.35 * _fade), w * 2.2, true)
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(c1.r, c1.g, c1.b, 0.9 * _fade), w * 0.7, true)
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(c2.r, c2.g, c2.b, _fade), w * 0.18, true)

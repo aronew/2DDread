@@ -159,7 +159,7 @@ func _update_nest(dt: float) -> void:
 					break
 			if at == Vector2.INF:
 				return
-			Game.world.spawn_enemy("mite", at, {"from_nest": true})
+			Game.world.spawn_enemy(Game.world.nest_breed(), at, {"from_nest": true})
 			VFX.gore(gpos, Color(0.4, 1.0, 0.45), 0.6)
 
 

@@ -1,0 +1,19 @@
+{
+ "name": "votary_attack",
+ "frame_w": 300,
+ "frame_h": 340,
+ "origin": [
+  150,
+  270
+ ],
+ "rows": 8,
+ "cols": 6,
+ "files": {
+  "color": "votary_attack_c.png",
+  "normal": "votary_attack_n.png",
+  "emit": "votary_attack_e.png"
+ },
+ "dirs": 8,
+ "frames": 6,
+ "anim": "attack"
+}

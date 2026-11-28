@@ -1,0 +1,19 @@
+{
+ "name": "hound_idle",
+ "frame_w": 200,
+ "frame_h": 184,
+ "origin": [
+  100,
+  126
+ ],
+ "rows": 16,
+ "cols": 6,
+ "files": {
+  "color": "hound_idle_c.png",
+  "normal": "hound_idle_n.png",
+  "emit": "hound_idle_e.png"
+ },
+ "dirs": 16,
+ "frames": 6,
+ "anim": "idle"
+}

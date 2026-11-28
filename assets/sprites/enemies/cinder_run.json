@@ -1,0 +1,19 @@
+{
+ "name": "cinder_run",
+ "frame_w": 300,
+ "frame_h": 250,
+ "origin": [
+  150,
+  175
+ ],
+ "rows": 8,
+ "cols": 8,
+ "files": {
+  "color": "cinder_run_c.png",
+  "normal": "cinder_run_n.png",
+  "emit": "cinder_run_e.png"
+ },
+ "dirs": 8,
+ "frames": 8,
+ "anim": "run"
+}
