@@ -11,7 +11,8 @@ dash   : the whole body in a low lunge, 16 directions x 3 frames, shown instead 
          layers while dashing                        (-- dash)
 death  : the whole body falling onto its back, 16 directions x 5 frames (-- death)
 hit    : the whole body flinching from a blow, 16 directions x 3 frames  (-- hit)
-idle   : the whole body at rest, pistols lowered, breathing, 16 x 6 loop (-- idle)
+idle   : the whole body at rest, pistols lowered, breathing, 16 x 6 loop (-- idle), and
+         the same with each long gun at rest (-- idle_shotgun | idle_arc | idle_rail | idles)
 
 Both layers share the same origin (feet) so they composite exactly.
 """
@@ -550,9 +551,33 @@ def _rot_about(ob, pivot, euler):
     ob.location = P - R @ P
 
 
-def pose_idle(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, f):
-    """One frame of the idle loop: the pistols lowered at his sides like the design, a slow
-    breath (chest rising, head nodding), the coat and scarf stirring in a draught."""
+# How each long gun rests in its idle loop: the grip hand (torso space), the barrel's
+# direction, and whether the other hand holds it too (else that hand hangs at his side).
+IDLE_GUNS = {
+    "shotgun": ((0.1, -0.24, 0.02), (0.55, 0.1, -0.83), False),   # blunderbuss: one hand, at the hip, muzzle down
+    "arc": ((0.12, -0.2, 0.16), (0.25, 0.9, -0.35), True),         # stormcaller: cradled across the body
+    "rail": ((0.2, -0.2, 0.46), (-0.62, -0.3, 0.72), False),        # longshot: resting on his right shoulder
+}
+
+
+def _hold_gun(gun, kind):
+    """Put a long gun (built by build_weapon) in its idle hold; returns the right hand and
+    the left hand (None when the left hangs free)."""
+    from mathutils import Euler
+    g, rh_l, lh_l = gun
+    grip, d, both = IDLE_GUNS[kind]
+    d = Vector(d).normalized()
+    rot = Euler((0.0, -math.asin(max(-1.0, min(1.0, d.z))), math.atan2(d.y, d.x)))
+    R = rot.to_matrix()
+    g.rotation_euler = rot
+    g.location = Vector(grip) - R @ rh_l
+    return Vector(grip), (g.location + R @ lh_l) if both else None
+
+
+def pose_idle(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, f, gun=None, kind="rifle"):
+    """One frame of the idle loop: the pistols lowered at his sides like the design (or a
+    long gun at rest, IDLE_GUNS), a slow breath (chest rising, head nodding), the coat and
+    scarf stirring in a draught."""
     p = 2 * math.pi * f / IDLE_FRAMES
     pose_legs(pelvis, legs, 0, idle=True, tails=tails)
     pelvis.location = (0, 0, 0.93 + 0.006 * math.sin(p))
@@ -571,15 +596,21 @@ def pose_idle(M, pelvis, legs, tails, troot, t, head, hat, scarf_tails, f):
                                              0.17 * math.sin(p + 0.5 + k * 0.8)))
 
     def make():
-        for side, hand in ((-1, (0.05, -0.32, -0.03 + 0.008 * math.sin(p))), (1, (0.05, 0.32, -0.02 + 0.008 * math.sin(p)))):
+        free_l = Vector((0.05, 0.32, -0.02 + 0.008 * math.sin(p)))
+        if gun is not None:
+            rh, lh = _hold_gun(gun, kind)
+            _arm(M, t, (0.0, -0.27, 0.54), rh, -1)
+            _arm(M, t, (0.0, 0.27, 0.54), lh if lh is not None else free_l, 1)
+            return
+        for side, hand in ((-1, (0.05, -0.32, -0.03 + 0.008 * math.sin(p))), (1, tuple(free_l))):
             _arm(M, t, (0.0, 0.27 * side, 0.54), Vector(hand), side)
             _pistol_in_hand(M, t, hand, (0.0, 1.4, 0.12 * side))   # barrel down, like the design
     return _created_by(make)
 
 
-def _render_body(name, frame, n, poser):
-    """Render a full-body sheet (16 dirs x n frames): poser(f, parts) poses frame f and
-    returns the objects to remove after it."""
+def _render_body(name, frame, n, poser, setup=None):
+    """Render a full-body sheet (16 dirs x n frames): poser(f, parts, extra) poses frame f
+    and returns the objects to remove after it; extra = setup(parts), run once."""
     C.reset_scene()
     C.setup_lights()
     M = materials()
@@ -589,11 +620,12 @@ def _render_body(name, frame, n, poser):
     hat = [o for o in head.children if o.name.startswith("hat")][0]
     scarf_tails = [o for o in t.children if o.get("scarf_tail")]
     parts = (M, pelvis, legs, tails, troot, t, head, hat, scarf_tails)
+    extra = setup(parts) if setup else None
     fw, fh, org = frame
     C.setup_camera(fw, fh, org)
     sw = C.SheetWriter("player", name, fw, fh, org, LEG_DIRS, n, meta={"dirs": LEG_DIRS, "frames": n})
     for f in range(n):
-        objs = poser(f, parts)
+        objs = poser(f, parts, extra)
         for d in range(LEG_DIRS):
             a = C.yaw_for_ground_angle(d * 2 * math.pi / LEG_DIRS)
             lroot.rotation_euler = (0, 0, a)
@@ -605,15 +637,29 @@ def _render_body(name, frame, n, poser):
 
 
 def render_death():
-    _render_body("player_death", DEATH_FRAME, len(DEATH_POSES), lambda f, P: pose_body(*P, DEATH_POSES[f]))
+    _render_body("player_death", DEATH_FRAME, len(DEATH_POSES), lambda f, P, X: pose_body(*P, DEATH_POSES[f]))
 
 
 def render_hit():
-    _render_body("player_hit", BODY_FRAME, len(HIT_POSES), lambda f, P: pose_body(*P, HIT_POSES[f]))
+    _render_body("player_hit", BODY_FRAME, len(HIT_POSES), lambda f, P, X: pose_body(*P, HIT_POSES[f]))
 
 
-def render_idle():
-    _render_body("player_idle", BODY_FRAME, IDLE_FRAMES, lambda f, P: pose_idle(*P, f))
+def _idle_gun(kind):
+    """setup for render_idle: build the long gun once; its group and hand offsets."""
+    def setup(P):
+        res = build_weapon(kind, P[0], P[5])
+        g = res[3]
+        gl = Vector(g.location)
+        return (g, res[1] - gl, res[2] - gl)
+    return setup
+
+
+def render_idle(kind="rifle"):
+    """The idle loop with the given torso's gun: player_idle (twin pistols) or
+    player_idle_<shotgun|arc|rail>."""
+    name = "player_idle" if kind == "rifle" else "player_idle_" + kind
+    _render_body(name, BODY_FRAME, IDLE_FRAMES, lambda f, P, X: pose_idle(*P, f, gun=X, kind=kind),
+                 None if kind == "rifle" else _idle_gun(kind))
 
 
 def render_swings(kinds=("light", "heavy", "thrust")):
@@ -761,3 +807,6 @@ if __name__ == "__main__":
         render_hit()
     if "idle" in what:
         render_idle()
+    for k in ("shotgun", "arc", "rail"):
+        if "idle_" + k in what or "idles" in what:
+            render_idle(k)

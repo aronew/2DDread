@@ -9,8 +9,9 @@ extends Node2D
 ##            legs sprite with the torso hidden, while update()'s dash_k >= 0.
 ##   hit()    a flinch toward the attacker (whole body, 16 dirs x 3 frames), at most every
 ##            HIT_EVERY s and only when not running flat out; every hit also jolts him;
-##   idle     standing still without firing (twin pistols out): the whole body at rest,
-##            pistols lowered like the design, breathing, coat and scarf stirring (a loop).
+##   idle     standing still without firing: the whole body at rest (a loop per torso:
+##            pistols lowered like the design, the blunderbuss at the hip, the stormcaller
+##            cradled, the longshot on the shoulder), breathing, coat and scarf stirring.
 ## And play_death(): the whole body falls on its back (16 dirs x 5 frames, the same way),
 ## lies still a moment, then burns away in green soul-fire; revived() puts it back.
 ## The whole-body sheets are drawn on the legs sprite with the torso hidden (_set_body).
@@ -41,7 +42,6 @@ const HIT_EVERY := 0.5        # a full flinch at most this often; a stream of sh
 const HIT_MAX_SPEED_M := 4.5  # running faster than this, a hit only jolts (no skating flinch)
 const IDLE_AFTER := 0.6       # standing still this long without firing: the idle loop
 const IDLE_LOOP := 2.0        # seconds per breath
-const IDLE_WEAPON := "rifle"  # the idle sheet holds the twin pistols
 
 var legs_sheet
 var torso_sheets := {}
@@ -65,7 +65,7 @@ var dash_sheet
 var _act := {}            # the saber swing being shown: kind, sheet, dir, t, dur
 var _body = null          # the whole-body sheet shown instead of both layers, or null
 var hit_sheet
-var idle_sheet
+var idle_sheets := {}     # torso name -> its idle loop
 var _hit_t := -1.0        # seconds into a flinch, or < 0
 var _hit_dir := Vector2.RIGHT
 var _last_flinch := -99.0
@@ -92,8 +92,10 @@ func _ready() -> void:
 		death_sheet = SheetDB.get_sheet(SHEET_DIR + "player_death")
 	if FileAccess.file_exists(SHEET_DIR + "player_hit.json"):
 		hit_sheet = SheetDB.get_sheet(SHEET_DIR + "player_hit")
-	if FileAccess.file_exists(SHEET_DIR + "player_idle.json"):
-		idle_sheet = SheetDB.get_sheet(SHEET_DIR + "player_idle")
+	for t in ["rifle", "shotgun", "arc", "rail"]:
+		var n: String = "player_idle" if t == "rifle" else "player_idle_" + t
+		if FileAccess.file_exists(SHEET_DIR + n + ".json"):
+			idle_sheets[t] = SheetDB.get_sheet(SHEET_DIR + n)
 	Events.ability_used.connect(func(_slot): _still_t = 0.0)
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://src/vfx/shaders/entity.gdshader")
@@ -256,11 +258,12 @@ func update(dt: float, vel: Vector2, aim_dir: Vector2, dashing: bool, dash_k := 
 			body = hit_sheet
 			bdir = _hit_dir
 			bf = _key_frame(HIT_SEQ, _hit_t)
-		elif _still_t >= IDLE_AFTER and idle_sheet != null and _cur_torso == IDLE_WEAPON:
+		elif _still_t >= IDLE_AFTER and idle_sheets.has(_cur_torso):
+			var ish = idle_sheets[_cur_torso]
 			_idle_t = fposmod(_idle_t + dt / IDLE_LOOP, 1.0)
-			body = idle_sheet
+			body = ish
 			bdir = aim_dir
-			bf = int(_idle_t * idle_sheet.cols) % idle_sheet.cols
+			bf = int(_idle_t * ish.cols) % ish.cols
 	_set_body(body)
 	if body != null:
 		legs.region_rect = body.region(Iso.dir_index(bdir, body.dirs), bf)
