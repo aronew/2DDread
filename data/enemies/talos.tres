@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"talos"
+display_name = "Talos Remnant"
+max_hp = 1100.0
+speed_m = 2.5
+accel_m = 10.0
+radius_m = 1.1
+hit_height_m = 1.9
+mass = 9.0
+stagger_threshold = 300.0
+stagger_time = 1.6
+front_armor = 0.3
+back_mult = 2.0
+turn_rate = 2.2
+damage = 38.0
+attack_range_m = 3.6
+attack_cooldown = 3.0
+telegraph_time = 0.9
+xp = 110
+loot_chance = 0.6
+yankable = false
+sheet_move = "talos_walk"
+sheet_attack = "talos_attack"
+stride_m = 2.3
+blood_color = Color(1, 0.55, 0.15, 1)
+impact_style = "metal"
+death_size = 2.8

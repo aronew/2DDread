@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"warden"
+display_name = "Ribbound Warden"
+max_hp = 950.0
+speed_m = 2.2
+accel_m = 10.0
+radius_m = 1.15
+hit_height_m = 1.9
+mass = 8.0
+stagger_threshold = 260.0
+stagger_time = 1.8
+front_armor = 0.75
+back_mult = 1.7
+turn_rate = 1.9
+damage = 42.0
+attack_range_m = 4.2
+attack_cooldown = 2.6
+telegraph_time = 0.95
+xp = 90
+loot_chance = 0.5
+yankable = false
+sheet_move = "warden_walk"
+sheet_attack = "warden_attack"
+stride_m = 2.4
+blood_color = Color(1, 0.5, 0.15, 1)
+death_size = 2.8

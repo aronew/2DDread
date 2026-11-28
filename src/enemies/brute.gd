@@ -13,6 +13,12 @@ var _charge_dir := Vector2.ZERO
 var _charge_cd := 3.5
 var _charge_hit := false
 var _last_pos := Vector2.ZERO
+## Variants (Ash Hoplite, Ribbound Warden, Talos Remnant) tune these in setup():
+var slam_r_m := 3.0        # the slam circle's radius
+var slam_reach_m := 1.4    # how far in front its centre lies
+var thrust := false        # a spear thrust: a lane in front instead of a circle
+var thrust_len_m := 4.0
+var can_charge := true
 
 
 func think(dt: float) -> void:
@@ -31,11 +37,14 @@ func think(dt: float) -> void:
 			turn_toward(to, dt)
 			if dist < Iso.m(data.attack_range_m) and attack_cd <= 0.0:
 				_mode = "slam"
-				_slam_center = gpos + facing * Iso.m(1.4)
+				_slam_center = gpos + facing * Iso.m(slam_reach_m)
 				enter(S.WINDUP)
-				telegraph = VFX.telegraph_circle(_slam_center, Iso.m(3.0), data.telegraph_time)
+				if thrust:
+					telegraph = VFX.telegraph_line(gpos, gpos + facing * Iso.m(thrust_len_m), Iso.m(1.3), data.telegraph_time)
+				else:
+					telegraph = VFX.telegraph_circle(_slam_center, Iso.m(slam_r_m), data.telegraph_time)
 				Audio.play("brute_roar", gpos, -6.0, 1.2)
-			elif dist > Iso.m(5.0) and dist < Iso.m(13.0) and _charge_cd <= 0.0 and attack_cd <= 0.0 \
+			elif can_charge and dist > Iso.m(5.0) and dist < Iso.m(13.0) and _charge_cd <= 0.0 and attack_cd <= 0.0 \
 					and absf(facing.angle_to(to)) < 0.5 and not Game.dungeon.raycast(gpos, p.gpos, "walk").hit:
 				_mode = "charge"
 				_charge_dir = to.normalized()
@@ -87,7 +96,10 @@ func think(dt: float) -> void:
 
 func _do_slam(p) -> void:
 	clear_telegraph()
-	var r := Iso.m(3.0)
+	if thrust:
+		_do_thrust(p)
+		return
+	var r := Iso.m(slam_r_m)
 	VFX.ring(_slam_center, r, Color(1.0, 0.5, 0.2), 0.35, 0.1)
 	VFX.debris(_slam_center, 2.0, 18)
 	VFX.emit("smoke", Iso.to_screen(_slam_center), -PI / 2, Color(0.3, 0.28, 0.26, 0.7), 0.9)
@@ -97,6 +109,24 @@ func _do_slam(p) -> void:
 	Audio.play("brute_slam", _slam_center)
 	if p.gpos.distance_to(_slam_center) < r + p.radius * 0.5:
 		hurt_player(data.damage, (p.gpos - _slam_center).normalized(), 12.0)
+	after_slam(_slam_center)
+
+
+## Variants add to the slam here (the Talos Remnant's fire ring).
+func after_slam(_at: Vector2) -> void:
+	pass
+
+
+## The Ash Hoplite's spear: a fast lunge along a lane in front.
+func _do_thrust(p) -> void:
+	var a := gpos
+	var b := gpos + facing * Iso.m(thrust_len_m)
+	vel = facing * Iso.m(6.0)   # a short lunge behind the spear
+	VFX.spikes(Iso.lift(b, 1.0), facing.angle(), 0.3, 5, 70.0, Color(2.4, 1.6, 0.6), 0.14)
+	Audio.play("mite_attack", gpos, 0.0, 0.7)
+	var q: Vector2 = Geometry2D.get_closest_point_to_segment(p.gpos, a, b)
+	if p.gpos.distance_to(q) < Iso.m(0.65) + p.radius:
+		hurt_player(data.damage, facing, 9.0)
 
 
 func _crash() -> void:

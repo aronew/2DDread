@@ -26,9 +26,14 @@ var _lava := false
 ## The shores the ferry sails to: title, the extra depths of difficulty, and what unlocks
 ## them (the shore before it, once its exit portal has been reached).
 const SHORES := {
-	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": ""},
-	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple"},
+	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": "", "breed": "mite"},
+	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple", "breed": "mite"},
 }
+
+
+## What bone nests breed on this shore (hellhounds in the temple, Cinder Hounds in the Phlegethon).
+func nest_breed() -> String:
+	return String(SHORES[level_kind]["breed"]) if SHORES.has(level_kind) else "mite"
 var bot: BotDriver
 var _bg_mat: ShaderMaterial
 var _bg_rect: ColorRect
@@ -370,6 +375,13 @@ func spawn_enemy(id: String, g: Vector2, opts := {}) -> Enemy:
 		"brute": e = Brute.new()
 		"bloater": e = Bloater.new()
 		"titan": e = Titan.new()
+		# the Phlegethon's own (the owner's Ashen Underworld roster)
+		"hoplite": e = Hoplite.new()
+		"warden": e = Warden.new()
+		"talos": e = TalosRemnant.new()
+		"cinder": e = CinderHound.new()
+		"votary": e = Votary.new()
+		"amphora": e = Amphora.new()
 		_:
 			push_warning("unknown enemy " + id)
 			return null

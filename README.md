@@ -62,6 +62,17 @@ Every attack is telegraphed on the ground before it lands.
 | **Shade Legionnaire** | Tower shield = frontal armour (70%, breakable); weak back (+60%), slow turning. Overhead sword slam on a marked circle, shield charge in a line, stuns itself on walls. |
 | **Flaming Skull** | Flies over obstacles and detonates on players **and** enemies. Shoot it while it's next to its friends. |
 
+The Phlegethon has its own roster, after the owner's "Ashen Underworld" designs:
+
+| Enemy | Role |
+|---|---|
+| **Cinder Hound** | Two-headed hound: flanks and pounces, leaving a trail of burning ground. |
+| **Ash Hoplite** | Skeleton spearman behind a round shield (frontal armour); thrusts down a marked lane. |
+| **Pyre Votary** | Robed priest with a burning skull censer; lobs fire onto red circles that leave burning ground. |
+| **Amphora Spitter** | A walking urn that spits molten globs, and bursts into fire when broken. |
+| **Ribbound Warden** | Hulking skeleton with a coffin shield and a crescent axe; slow, armoured, hits a wide circle. |
+| **Talos Remnant** | Bronze giant: its hammer slam sends a ring of fire across the island (dash through it). Its molten core is weak from behind. |
+
 - **Elites** can roll any of four affixes: **Frenzied**, **Shielded** (shield regenerates; breaking it staggers), **Volatile** (mines) and **Molten** (fire trail).
 
 ### Abilities

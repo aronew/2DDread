@@ -325,6 +325,29 @@ All of this is playable, and a bot plays the whole route without errors:
     back, slam + charge, stuns itself on walls.
   - **Flaming Skull** (`bloater`): flying kamikaze that hurts enemies too.
   - **Elite affix layer:** frenzied, shielded, volatile, molten.
+  - **The Phlegethon's own roster** (2026-11-28, after **the owner's "Ashen Underworld" design
+    sheet**, `docs/concept/enemies_ashen_underworld.webp`; follow it): models in
+    `tools/blender/build_ashen.py` (purple cloth, gold, bone, lava cracks; 8 directions,
+    `-- preview` renders a contact sheet, `-- threads=2 NAME ...` renders sheets, ~35 min for
+    all six in two processes). Behaviours are variants of the temple's:
+    - **Ash Hoplite** (`hoplite`, `Hoplite` < `Brute`): skeleton spearman, round shield =
+      frontal armour; a spear **thrust** down a red lane with a lunge (`Brute.thrust`), and the
+      shield rush.
+    - **Ribbound Warden** (`warden`, `Warden` < `Brute`): rib-caged hulk with a coffin shield
+      (75% frontal armour) and a crescent axe chopping a wide circle; no charge, 950 HP.
+    - **Talos Remnant** (`talos`, `TalosRemnant` < `Brute`): bronze giant; its hammer slam sends
+      an orange fire ring across the island (`SoulRing.fire`); the molten core makes its back
+      the weak spot (`back_mult` 2.0); 1100 HP.
+    - **Cinder Hound** (`cinder`, `CinderHound` < `Mite`): two-headed hound; its pounce leaves a
+      short trail of burning ground. Bone nests on the Phlegethon breed these (`World.SHORES`
+      `breed`, `World.nest_breed()`).
+    - **Pyre Votary** (`votary`, `Votary` < `Spitter`): robed priest with a burning skull censer;
+      keeps its distance and lobs fire onto red circles at and around the player, leaving
+      burning ground (`SkyStrike` "fire").
+    - **Amphora Spitter** (`amphora`, `Amphora` < `Spitter`): a walking urn; spits one big molten
+      glob where you are heading, and bursts into fire when broken (hurts enemies too).
+    `Brute` takes `slam_r_m`, `slam_reach_m`, `thrust`, `can_charge` and an `after_slam()` hook
+    for these variants.
   - **Boss: Arachne, the Titan Weaver** (`titan`, `src/enemies/titan.gd`, room 7), after
     **the owner's own titan design** (a mockup they made, 2026-11-28; follow it closely): a
     colossal spider (~7 m) of purple chitin with glowing magenta cracks, a bone skull mask
