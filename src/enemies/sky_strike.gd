@@ -2,7 +2,8 @@ class_name SkyStrike
 extends Node2D
 ## A telegraphed strike from above (the titan's arena): a red circle on the floor, then
 ##   "rock"   a chunk of the ceiling falls into it (shaken loose by a stomp or a crash);
-##   "venom"  a glob of venom the titan spat arcs in and splashes, leaving a burning pool.
+##   "venom"  a glob of venom the titan spat arcs in and splashes, leaving a burning pool;
+##   "fire"   the same with molten fire (the Pyre Votary's censer, the Amphora Spitter).
 ## It hurts the player and enemies (spiderlings) caught in it. The bot reads the circle
 ## through the "ground_danger" group (hit_g, radius).
 
@@ -66,16 +67,18 @@ func _draw() -> void:
 		var g := from_g.lerp(hit_g, u)
 		var h := 1.6 + 4.5 * sin(u * PI)
 		var c := Iso.lift(g, h)
-		draw_texture_rect(VFX.T.glow, Rect2(c - Vector2(48, 48), Vector2(96, 96)), false, Color(2.2, 0.5, 2.0, 0.8))
-		draw_circle(c, 17.0, Color(0.08, 0.0, 0.06, 0.9))
-		draw_circle(c, 14.5, Color(2.4, 0.6, 2.2))
-		draw_circle(c - Vector2(3, 4), 6.0, Color(3.2, 2.4, 3.2))
+		var fire := kind == "fire"
+		draw_texture_rect(VFX.T.glow, Rect2(c - Vector2(48, 48), Vector2(96, 96)), false,
+			Color(2.4, 0.9, 0.2, 0.8) if fire else Color(2.2, 0.5, 2.0, 0.8))
+		draw_circle(c, 17.0, Color(0.08, 0.02, 0.0, 0.9) if fire else Color(0.08, 0.0, 0.06, 0.9))
+		draw_circle(c, 14.5, Color(2.6, 1.0, 0.25) if fire else Color(2.4, 0.6, 2.2))
+		draw_circle(c - Vector2(3, 4), 6.0, Color(3.2, 2.6, 1.4) if fire else Color(3.2, 2.4, 3.2))
 
 
 func _impact() -> void:
 	if is_instance_valid(_tele):
 		_tele.cancel()
-	var col := Color(1.0, 0.3, 0.9) if kind == "venom" else Color(0.6, 0.58, 0.55)
+	var col := Color(1.0, 0.3, 0.9) if kind == "venom" else (Color(1.0, 0.5, 0.15) if kind == "fire" else Color(0.6, 0.58, 0.55))
 	if kind == "rock":
 		VFX.debris(hit_g, 2.0, 18)
 		VFX.emit("smoke", Iso.lift(hit_g, 0.3), -PI / 2, Color(0.35, 0.34, 0.33, 0.7), 0.7)
@@ -88,14 +91,14 @@ func _impact() -> void:
 			Vector2(0.4, 0.4), Vector2(1.6, 1.4), 0.14)
 		Audio.play("acid_splash", hit_g)
 		var pool := GroundHazard.new()
-		pool.setup(hit_g, radius * 0.9, 4.5, source, "acid")
-		pool.color = Color(1.0, 0.3, 0.9)
-		pool.type = DamageInfo.Type.VOID
+		pool.setup(hit_g, radius * 0.9, 4.5 if kind == "venom" else 3.2, source, "acid")
+		pool.color = Color(1.0, 0.3, 0.9) if kind == "venom" else Color(1.0, 0.45, 0.12)
+		pool.type = DamageInfo.Type.VOID if kind == "venom" else DamageInfo.Type.FIRE
 		Game.world.add_hazard(pool)
 	VFX.ring(hit_g, radius, col * 1.4, 0.25, 0.2)
 	var pl = Game.player
 	if pl and pl.alive and pl.gpos.distance_to(hit_g) < radius + pl.radius:
-		var d := DamageInfo.make(damage, DamageInfo.Type.PHYSICAL if kind == "rock" else DamageInfo.Type.VOID, source)
+		var d := DamageInfo.make(damage, DamageInfo.Type.PHYSICAL if kind == "rock" else (DamageInfo.Type.FIRE if kind == "fire" else DamageInfo.Type.VOID), source)
 		d.direction = (pl.gpos - hit_g).normalized() if pl.gpos.distance_to(hit_g) > 1.0 else Vector2.RIGHT
 		d.knockback = Iso.m(6.0)
 		pl.take_damage(d)
