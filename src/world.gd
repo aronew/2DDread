@@ -172,12 +172,6 @@ func build_level() -> void:
 	if _bg_rect:
 		_bg_rect.material = null   # the lava sea lives in the world now (LavaShore.sea)
 	if _lava:
-		# the lava shore: every void is the lava sea (no soul-fire pits), island cliffs glow,
-		# and the temple kit is tinted to ashen rock until the shore is painted
-		var ls := LavaShore.new()
-		ls.name = "LavaShore"
-		level_root.add_child(ls)
-		ls.setup(dungeon)
 		dungeon.tint_kit(Color(0.62, 0.46, 0.56), Color(0.8, 0.64, 0.68))
 	var pits := [] if _lava else PitFire.find_pits(dungeon)
 	if not pits.is_empty():
@@ -198,6 +192,14 @@ func build_level() -> void:
 		RoomPaint.apply(layout["paints"], dungeon)
 		if RoomPaint.backfill_misses > 0:
 			print("[paint] near walls with a flat backfill (nothing clean to borrow): %d of %d" % [RoomPaint.backfill_misses, RoomPaint.backfill_tries])
+	if _lava:
+		# the lava shore: every void is the lava sea (no soul-fire pits). Built after the
+		# paintings: where they cover the shore (lava and cliffs painted by the owner) the
+		# code-drawn cliffs stay off; the moving sea shows wherever no painting does
+		var ls := LavaShore.new()
+		ls.name = "LavaShore"
+		level_root.add_child(ls)
+		ls.setup(dungeon)
 	for c in dungeon.door_cells:
 		var df := DoorField.new()
 		df.setup(c, dungeon)

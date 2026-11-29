@@ -72,7 +72,20 @@ clipped to the islands it owns with `tools/rooms/rect_clip.py` (cell rectangles;
 keep their height; neighbouring paintings overlap across causeways), imported with
 `holes=src/dungeon/layout_phlegethon.gd` so the dark painted sinkholes show the lava, and
 the map's props, columns and sinkholes were moved onto the painted ones (read off
-`tools/rooms/grid_overlay.py`, which draws the cell grid over a painting). The crossroads'
+`tools/rooms/grid_overlay.py`, which draws the cell grid over a painting). **Repainted with
+painted lava (2026-11-29, the owner disliked the generated lava sea):** the nine paintings now
+paint the lava too and are the shore's look; the code lava (`LavaShore.sea`) only shows where
+no painting reaches, and `LavaShore` skips its cliffs under paintings. SOL shifted/rescaled
+several frames: `tools/rooms/fit_paint.py` fits each onto its guide (scale + offset maximising
+the stone mask's IoU; the crossroads east wing was used unfitted). Overlapping paintings that
+paint everything are shared by `tools/rooms/own_clip.py LAYOUT tools/rooms/phlegethon_own.json
+OUT tools/rooms/phlegethon_carve.json` (each island to its own painting, each lava cell to the
+painting owning the nearest island; tall things keep their height; feathered seams), then
+imported (`import_room_paint.py` keeps a painting's own alpha). `tools/rooms/lava_mismatch.py
+LAYOUT [--fix CARVE]` lists walkable cells painted as lava: `--fix` turns rim cells into lava
+while every cell stays reachable and writes the causeway cells the paintings left out to the
+carve list (no painting keeps them, so kit stone shows). Props, columns and sinkholes were
+re-read off the grid for the repaint. The crossroads'
 east painting left out the centre island and moved the causeway two rows south, so the map
 follows it there. `tools/rooms/paint_coverage.py LAYOUT` lists walkable cells no painting
 covers: only the ossuary-court causeway is left (SOL painted it off the map's line), drawn

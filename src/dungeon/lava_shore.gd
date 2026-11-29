@@ -25,8 +25,8 @@ func setup(d: Dungeon) -> void:
 	_make_sea(d)
 	var n := 0
 	for c in d.floor_kind:
-		if d.bridges.has(c):
-			continue
+		if d.bridges.has(c) or d.painted_cells.has(c):
+			continue   # the owner's paintings paint their own cliffs (and lava)
 		for e in [[Vector2i(0, 1), Vector2(0, 1), Vector2(1, 1)], [Vector2i(1, 0), Vector2(1, 0), Vector2(1, 1)],
 				[Vector2i(0, -1), Vector2(0, 0), Vector2(1, 0)], [Vector2i(-1, 0), Vector2(0, 0), Vector2(0, 1)]]:
 			var nb: Vector2i = c + e[0]
