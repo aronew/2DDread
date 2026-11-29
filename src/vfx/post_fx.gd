@@ -41,6 +41,12 @@ func set_full(full: bool) -> void:
 	mat.shader = FULL if full else LITE
 
 
+## The frozen shore's frosted vignette (both shaders; the full one adds rime veins).
+func set_frost(amount: float) -> void:
+	mat.set_shader_parameter("frost", amount)
+	mat.set_shader_parameter("frost_noise", preload("res://src/vfx/fog_noise.tres"))
+
+
 func flash(color: Color, dur: float) -> void:
 	_flash = color
 	_flash_dur = dur

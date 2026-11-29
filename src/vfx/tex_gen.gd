@@ -213,3 +213,113 @@ static func flash_core(seed_: int, size := 64) -> Texture2D:
 			a *= smoothstep(1.0, 0.85, r)
 			img.set_pixel(px, py, Color(v, v, v, clampf(a, 0.0, 1.0)))
 	return ImageTexture.create_from_image(img)
+
+
+## Ice shards for the frozen shore's shatter kills: an atlas of 4 slivers (32 px each, side
+## by side), inked like the paintings: a dark outline, two flat facets (a pale lit face and
+## a deeper blue one) and a white glint along the lit edge. Particles pick a frame at random.
+static func ice_shards() -> Texture2D:
+	var fw := 32
+	var n := 4
+	var img := Image.create(fw * n, fw, false, Image.FORMAT_RGBA8)
+	var shapes := [
+		[Vector2(16, 1), Vector2(22, 10), Vector2(18, 30), Vector2(11, 14)],
+		[Vector2(4, 8), Vector2(27, 3), Vector2(30, 12), Vector2(9, 22)],
+		[Vector2(14, 2), Vector2(26, 18), Vector2(15, 30), Vector2(5, 17)],
+		[Vector2(3, 26), Vector2(12, 4), Vector2(21, 6), Vector2(29, 28), Vector2(16, 22)],
+	]
+	var ink := Color(0.04, 0.06, 0.12, 1.0)
+	var lit := Color(0.86, 0.97, 1.0, 1.0)
+	var deep := Color(0.36, 0.62, 0.86, 1.0)
+	for k in n:
+		var pts := PackedVector2Array(shapes[k])
+		var c := Vector2.ZERO
+		for q in pts:
+			c += q
+		c /= pts.size()
+		# the facet split: a line through the centre, the side toward the upper left is lit
+		var a0: Vector2 = pts[0]
+		var a2: Vector2 = pts[2]
+		var split := (a2 - a0).normalized()
+		for y in fw:
+			for x in fw:
+				var p := Vector2(x + 0.5, y + 0.5)
+				var inside := Geometry2D.is_point_in_polygon(p, pts)
+				var d := 99.0
+				for i in pts.size():
+					var e := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])
+					d = minf(d, p.distance_to(e))
+				if not inside and d > 1.6:
+					continue
+				var col: Color
+				if not inside or d < 1.5:
+					col = ink
+				else:
+					var side := split.cross(p - c)
+					col = lit if side < 0.0 else deep
+					# a soft gradient across each facet so they read as glassy, not flat paper
+					col = col.lerp(Color.WHITE, clampf(1.0 - (p - pts[0]).length() / 30.0, 0.0, 1.0) * 0.35)
+					if d < 3.0 and side < 0.0:
+						col = Color(1, 1, 1, 1)   # the glint along the lit edge
+				var a := 1.0 if inside else clampf(1.6 - d, 0.0, 1.0)
+				img.set_pixel(k * fw + x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
+
+
+## Hoarfrost left on the floor where something froze and shattered: a pale patch with
+## crystal needles branching out of it (white; the caller tints it).
+static func frost_decal(size: int, seed_: int) -> Texture2D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := Vector2(size, size) * 0.5
+	var nz := FastNoiseLite.new()
+	nz.seed = seed_
+	nz.frequency = 5.0 / size
+	var segs: Array = []   # [a, b, width]
+	var arms := 11
+	for i in arms:
+		var ang := TAU * i / arms + rng.randf_range(-0.2, 0.2)
+		var dir := Vector2.from_angle(ang)
+		var arm_l := size * rng.randf_range(0.28, 0.48)
+		var a := c + dir * size * 0.08
+		var b := c + dir * arm_l
+		segs.append([a, b, 1.6])
+		# side needles, shorter toward the tip
+		var nb := rng.randi_range(2, 4)
+		for j in nb:
+			var t := rng.randf_range(0.3, 0.85)
+			var p := a.lerp(b, t)
+			for sgn in [-1.0, 1.0]:
+				var bd := dir.rotated(sgn * rng.randf_range(0.6, 0.95))
+				segs.append([p, p + bd * arm_l * (1.0 - t) * rng.randf_range(0.35, 0.6), 1.0])
+	# needles stamped along each segment (cheap: no per-pixel distance to every segment)
+	var nd := PackedFloat32Array()
+	nd.resize(size * size)
+	for s in segs:
+		var a: Vector2 = s[0]
+		var b: Vector2 = s[1]
+		var w: float = s[2]
+		var steps := int(a.distance_to(b) * 2.0) + 1
+		for k in steps + 1:
+			var p: Vector2 = a.lerp(b, float(k) / steps)
+			for oy in range(-2, 3):
+				for ox in range(-2, 3):
+					var x := int(p.x) + ox
+					var y := int(p.y) + oy
+					if x < 0 or y < 0 or x >= size or y >= size:
+						continue
+					var d := Vector2(x + 0.5, y + 0.5).distance_to(p)
+					var v := clampf(w - d + 0.5, 0.0, 1.0)
+					if v > nd[y * size + x]:
+						nd[y * size + x] = v
+	for y in size:
+		for x in size:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var r := (p - c).length() / (size * 0.5)
+			var v := nz.get_noise_2d(x, y) * 0.5 + 0.5
+			# the frosted patch: dense in the middle, broken up by noise
+			var patch := clampf((0.42 - r + (v - 0.5) * 0.35) * 4.0, 0.0, 1.0) * 0.55
+			var a := clampf(maxf(patch, nd[y * size + x] * 0.85) * clampf((1.0 - r) * 3.0, 0.0, 1.0), 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	return ImageTexture.create_from_image(img)

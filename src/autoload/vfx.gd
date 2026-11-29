@@ -32,6 +32,9 @@ var _crit_settings: LabelSettings
 var _popup_settings: LabelSettings
 var _ready_done := false
 var particle_scale := 1.0   # graphics preset multiplier
+## True on the frozen shore (World.is_frozen_shore(), set before each level is built): kills
+## shatter into ice, impacts throw frost crystals instead of sparks and blood (FrostFX).
+var frost := false
 
 
 func _ready() -> void:
@@ -64,6 +67,8 @@ func _ready() -> void:
 	for i in 3:
 		T.splats.append(TexGen.noise_blob(128, 40 + i, 0.15, 0.55, true))
 	T.scorch = TexGen.noise_blob(128, 77, 0.6, 0.35)
+	T.ice_shards = TexGen.ice_shards()
+	T.frost = TexGen.frost_decal(128, 5)
 	_num_settings = LabelSettings.new()
 	_num_settings.font_size = 30
 	_num_settings.outline_size = 9
@@ -117,6 +122,8 @@ func setup(fx_: Node2D, lit_: Node2D, decals_: Node2D, overlay_: Node2D) -> void
 		"grav": -140.0, "damp": [40, 80], "scale": [0.12, 0.3], "rand_life": 0.4})
 	_make_pool("debris", 8, {"amount": 16, "life": 0.9, "tex": T.shard, "spread": 80.0, "v": [200, 650],
 		"grav": 1700.0, "damp": [40, 90], "scale": [0.6, 1.5], "additive": false, "angle": true, "spin": true})
+	if frost:
+		FrostFX.make_pools(self)
 	for i in LIGHT_POOL:
 		var l := PointLight2D.new()
 		l.texture = T.light
@@ -200,7 +207,12 @@ func _mk_particles(cfg: Dictionary) -> GPUParticles2D:
 	sct.curve = sc
 	m.scale_curve = sct
 	var g := Gradient.new()
-	if cfg.get("fade_in", false):
+	if cfg.get("twinkle", false):
+		# glints catching the light as they tumble: flare, dim, flare again
+		g.offsets = PackedFloat32Array([0.0, 0.12, 0.3, 0.45, 0.62, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.15), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.1),
+			Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0)])
+	elif cfg.get("fade_in", false):
 		g.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
 		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 	else:
@@ -217,10 +229,25 @@ func _mk_particles(cfg: Dictionary) -> GPUParticles2D:
 		m.angular_velocity_min = -720.0
 		m.angular_velocity_max = 720.0
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 6.0
+	m.emission_sphere_radius = cfg.get("radius", 6.0)
 	p.process_material = m
 	if cfg.get("additive", true):
 		p.material = add_mat
+	if cfg.has("frames"):
+		# a texture atlas of `frames` shapes side by side: each particle picks one at random
+		var cm := CanvasItemMaterial.new()
+		cm.particles_animation = true
+		cm.particles_anim_h_frames = cfg["frames"]
+		cm.particles_anim_v_frames = 1
+		cm.particles_anim_loop = false
+		if cfg.get("additive", true):
+			cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			cm.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		p.material = cm
+		m.anim_offset_min = 0.0
+		m.anim_offset_max = 1.0
+		m.anim_speed_min = 0.0
+		m.anim_speed_max = 0.0
 	return p
 
 
@@ -554,6 +581,9 @@ func impact(g: Vector2, h_m: float, normal_g: Vector2, style := "metal", color :
 	var sp := Iso.lift(g, h_m)
 	var ang := Iso.to_screen(normal_g).angle() if normal_g != Vector2.ZERO else -PI / 2
 	var rot := randf() * TAU
+	if frost and style in ["flesh", "metal", "armor"]:
+		FrostFX.impact(sp, ang, rot, style, color)
+		return
 	match style:
 		"flesh":
 			spikes(sp, ang, 1.1, 3, 46.0, Color(3.0, 2.4, 1.7, 0.9), 0.05)

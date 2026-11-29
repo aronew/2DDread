@@ -57,6 +57,9 @@ const SFX := {
 	"ui_click": [-10.0, 0.05, 0.03, 2],
 	"elite_spawn": [-3.0, 0.0, 0.5, 1],
 	"shield_break": [-4.0, 0.05, 0.2, 1],
+	# the frozen shore (Cocytus): kills shatter into ice
+	"ice_shatter": [-7.0, 0.12, 0.04, 5],
+	"ice_shatter_big": [-3.0, 0.08, 0.1, 3],
 }
 
 var _streams := {}

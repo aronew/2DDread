@@ -115,6 +115,8 @@ func _ready() -> void:
 	mat.set_shader_parameter("noise_tex", NOISE)
 	mat.set_shader_parameter("noise_scale", Vector2(_sheet_move.cols, _sheet_move.rows) * 2.5)
 	mat.set_shader_parameter("dissolve_color", blood_color)
+	if VFX.frost:
+		mat.set_shader_parameter("flash_color", FrostFX.ICE_FLASH)   # hits flash cold on the frozen shore
 	body = Sprite2D.new()
 	body.texture = _sheet_move.tex
 	body.region_enabled = true
@@ -181,7 +183,8 @@ func _process(dt: float) -> void:
 		body.position.y = -Iso.h(hop)
 		glow.position = body.position
 		glow.rotation = body.rotation
-		_dissolve = minf(1.0, _dissolve + dt / 0.6)
+		# on the frozen shore the body shatters: it goes in a blink, the shards carry the death
+		_dissolve = minf(1.0, _dissolve + dt / (0.2 if VFX.frost else 0.6))
 		mat.set_shader_parameter("dissolve", _dissolve)
 		glow.modulate.a = maxf(0.0, 1.0 - _dissolve * 3.0)
 		shadow.modulate.a = 0.75 * (1.0 - _dissolve)
@@ -640,12 +643,19 @@ func die(info: DamageInfo) -> void:
 	_hit_punch = 1.0
 	var core := Iso.lift(gpos, hit_height)
 	VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(3.2, 3.0, 2.6, 1.0), Vector2(0.4, 0.4) * size, Vector2(1.6, 1.6) * size, 0.14)
-	VFX.flash_layer(VFX.T.glow, core, 0.0, blood_color * Color(2.4, 2.4, 2.4, 0.9), Vector2(0.5, 0.5) * size, Vector2(2.2, 2.0) * size, 0.22)
-	VFX.ring(gpos, Iso.m(1.3) * size, blood_color.lerp(Color.WHITE, 0.35) * 1.1, 0.28, 0.15)
 	VFX.soul_streaks(core, clampi(int(2 + size * 2.0), 2, 8))
-	VFX.gore(gpos, blood_color, size, info.direction)
-	VFX.light_flash(Iso.lift(gpos, hit_height), blood_color, 1.6 if not big else 3.0, 2.0 + size, 0.3)
-	Audio.play("enemy_death_big" if big else "enemy_death", gpos)
+	if VFX.frost:
+		# the frozen shore: the body freezes white-blue and bursts into ice (FrostFX)
+		FrostFX.shatter(gpos, hit_height, size, info.direction, big)
+		mat.set_shader_parameter("dissolve_color", FrostFX.ICE)
+		mat.set_shader_parameter("flash", 0.85)   # frozen solid for the blink before it bursts
+		_death_vel *= 0.3
+	else:
+		VFX.flash_layer(VFX.T.glow, core, 0.0, blood_color * Color(2.4, 2.4, 2.4, 0.9), Vector2(0.5, 0.5) * size, Vector2(2.2, 2.0) * size, 0.22)
+		VFX.ring(gpos, Iso.m(1.3) * size, blood_color.lerp(Color.WHITE, 0.35) * 1.1, 0.28, 0.15)
+		VFX.gore(gpos, blood_color, size, info.direction)
+		VFX.light_flash(Iso.lift(gpos, hit_height), blood_color, 1.6 if not big else 3.0, 2.0 + size, 0.3)
+		Audio.play("enemy_death_big" if big else "enemy_death", gpos)
 	VFX.souls(gpos, hit_height, clampf(0.25 * size, 0.2, 1.0))
 	if big and VFX.post:
 		VFX.post.shockwave(Iso.lift(gpos, hit_height * 0.5), 170.0 * size, 0.4, 0.9)

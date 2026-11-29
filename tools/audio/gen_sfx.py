@@ -550,6 +550,83 @@ def music_combat():
     return sat(out, 1.4)
 
 
+# ---------------------------------------------------------------- the frozen shore (Cocytus)
+
+def _ice_crack(d, n_tones=7, lo=2400, hi=9500, decay=0.09, seed=0):
+    """A cluster of short inharmonic glassy pings, each starting a little later: ice
+    splintering."""
+    r = np.random.default_rng(seed)
+    t = t_axis(d)
+    out = np.zeros(len(t))
+    for i in range(n_tones):
+        f = r.uniform(lo, hi)
+        st = r.uniform(0.0, d * 0.25) * (i / n_tones)
+        k = (t >= st).astype(float)
+        tt = np.maximum(t - st, 0)
+        out += np.sin(2 * np.pi * f * tt) * np.exp(-tt / (decay * r.uniform(0.5, 1.3))) * k * r.uniform(0.3, 1.0)
+    return out
+
+
+def ice_shatter():
+    d = 0.7
+    crack = band(noise(d), 2500, 14000) * env(d, 0.0003, 0.025) * 1.4
+    body = band(noise(d), 400, 3000) * env(d, 0.001, 0.06) * 0.6
+    pings = _ice_crack(d, 9, 2600, 9800, 0.07, seed=3) * 0.55
+    # the tinkle of shards landing a moment later
+    tinkle = _ice_crack(d, 12, 4000, 11000, 0.025, seed=5) * 0.35
+    tinkle = np.concatenate([np.zeros(int(SR * 0.12)), tinkle])[:len(crack)]
+    return verb(mix(crack, body, pings, tinkle), 0.3, 0.6)
+
+
+def ice_shatter_big():
+    d = 1.3
+    crack = band(noise(d), 1800, 14000) * env(d, 0.0003, 0.05) * 1.3
+    thud = sweep(120, 45, d, curve=0.4) * env(d, 0.002, 0.18) * 1.1
+    groan = band(sweep(260, 150, d, "saw"), 150, 1400) * env(d, 0.01, 0.12) * 0.35
+    pings = _ice_crack(d, 14, 1800, 9000, 0.12, seed=11) * 0.6
+    tinkle = _ice_crack(d, 20, 3500, 11000, 0.035, seed=13) * 0.4
+    tinkle = np.concatenate([np.zeros(int(SR * 0.18)), tinkle])[:len(crack)]
+    return verb(sat(mix(crack, thud, groan, pings, tinkle), 1.5), 0.4, 0.9)
+
+
+def wind_cocytus():
+    """A seamless loop (12 s): cold wind gusting through the ice, and far off the wailing of
+    the frozen dead (slow gliding voices with vibrato). Quiet bed under the music."""
+    d = 12.0
+    xf = 1.5
+    total = d + xf
+    t = t_axis(total)
+    n = len(t)
+    # wind: noise in two bands, swelling in slow gusts
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * t / 6.0 + 0.7) * np.sin(2 * np.pi * t / 4.0 + 0.3)
+    low = band(noise(total), 120, 700) * (0.6 + 0.4 * gust)
+    high = band(noise(total), 1200, 4200) * (0.15 + 0.35 * gust ** 2)
+    wind = low * 0.9 + high * 0.5
+    # wails: a few gliding voices, soft and far (heavy reverb, low level)
+    wail = np.zeros(n)
+    r = np.random.default_rng(21)
+    for k in range(5):
+        st = r.uniform(0.0, d - 3.5)
+        ln = r.uniform(2.5, 4.0)
+        tt = t - st
+        m = (tt >= 0) & (tt < ln)
+        f0 = r.uniform(330, 520)
+        glide = f0 * (1.0 + 0.18 * np.sin(np.pi * np.clip(tt / ln, 0, 1)) - 0.12 * np.clip(tt / ln, 0, 1))
+        vib = 1.0 + 0.012 * np.sin(2 * np.pi * 5.2 * tt)
+        ph = 2 * np.pi * np.cumsum(glide * vib * m) / SR
+        envl = np.sin(np.pi * np.clip(tt / ln, 0, 1)) ** 2 * m
+        voice = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)) * envl
+        wail += voice * r.uniform(0.5, 1.0)
+    wail = verb(band(wail, 250, 2500), 0.55, 1.2)[:n] * 0.16
+    x = wind + wail
+    # crossfade the tail into the head so the loop has no seam
+    k = int(SR * xf)
+    body = x[:int(SR * d)].copy()
+    ramp = np.linspace(0, 1, k)
+    body[:k] = body[:k] * ramp + x[int(SR * d):int(SR * d) + k] * (1 - ramp)
+    return body
+
+
 SOUNDS = {
     "rifle_fire": rifle, "shotgun_fire": shotgun, "arc_fire": arc, "rail_charge": rail_charge,
     "rail_fire": rail_fire, "launcher_fire": launcher, "reload": reload, "reload_done": reload_done,
@@ -565,6 +642,7 @@ SOUNDS = {
     "spawn": spawn, "legendary_drop": legendary_drop, "ui_click": ui_click, "elite_spawn": elite_spawn,
     "shield_break": shield_break, "sword_swing": sword_swing, "sword_heavy": sword_heavy,
     "sword_hit": sword_hit, "sword_thrust": sword_thrust, "dash": dash,
+    "ice_shatter": ice_shatter, "ice_shatter_big": ice_shatter_big, "wind_cocytus": wind_cocytus,
 }
 
 if __name__ == "__main__":
