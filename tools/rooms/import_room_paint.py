@@ -15,6 +15,7 @@ walls       the painting includes the walls the game adds around rooms (ENCLOSE)
             show abyss where they stand)
 
 What it does:
+- A painting with its own alpha channel keeps it (own_clip.py output).
 - The black abyss around the floor is made transparent, so the game's animated
   soul-fire void shows through: near-black regions connected to the image border are
   flood-filled and keyed out. Dark pixels inside the room (grout, pit shadows, ink) stay.
@@ -95,11 +96,16 @@ def key_holes(rgb, guide, layout, pits=False):
 def main(painting, guide_json, name, walls=False, holes=None, pits=None):
     guide = json.load(open(guide_json))
     w, h = guide["size"]
-    im = Image.open(painting).convert("RGB")
-    if im.size != (w, h):
-        im = im.resize((w, h), Image.LANCZOS)
-    rgb = np.asarray(im).astype(np.float32)
+    src = Image.open(painting)
+    has_alpha = src.mode in ("RGBA", "LA") or "transparency" in src.info
+    src = src.convert("RGBA")
+    if src.size != (w, h):
+        src = src.resize((w, h), Image.LANCZOS)
+    rgb = np.asarray(src.convert("RGB")).astype(np.float32)
     alpha = key_abyss(rgb)
+    if has_alpha:
+        # a painting that comes with its own alpha (own_clip.py) keeps it
+        alpha = np.minimum(alpha, np.asarray(src)[:, :, 3].astype(np.float32) / 255.0)
     if holes:
         alpha = np.minimum(alpha, key_holes(rgb, guide, holes))
     if pits:

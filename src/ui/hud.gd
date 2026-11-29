@@ -181,6 +181,7 @@ class HudDraw extends Control:
 		_draw_feed(vs)
 		_draw_room(vs)
 		_draw_souls(vs)
+		_draw_next(vs)
 		if Game.in_hub:
 			_text(Vector2(0, 30), "THE LAST OBOL   ·   WASD move · SPACE dash · E talk / use · TAB inventory   ·   weapons are holstered here",
 				17, Color(0.75, 0.95, 0.88, 0.85), null, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
@@ -278,6 +279,15 @@ class HudDraw extends Control:
 		if pl.build.attr_points > 0:
 			lv += "    +%d points  [Tab]" % pl.build.attr_points
 		_text(Vector2(x + 30 + pl.dash_max * 24, xy + 29), lv, 16, GOLD if pl.build.attr_points > 0 else Color(0.82, 0.8, 0.75), font)
+
+	# -------------------------------------------------------------- where to go next
+
+	func _draw_next(vs: Vector2) -> void:
+		var g = Game.world.level_root.get_node_or_null("PathGuide") if Game.world and Game.world.level_root else null
+		if g == null or g.goal_name == "":
+			return
+		var a := 0.75 + 0.25 * sin(_t * 3.0)
+		_text(Vector2(0, 62), "NEXT  ◆  " + g.goal_name, 22, Color(1.0, 0.82, 0.45, a), font, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 
 	# -------------------------------------------------------------- souls (the currency)
 
