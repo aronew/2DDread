@@ -50,6 +50,10 @@ func _ready() -> void:
 	T.flash_wide = TexGen.flash(9)
 	T.star = TexGen.star(4)
 	T.star6 = TexGen.star(6)
+	T.lobes = []
+	for i in 4:
+		T.lobes.append(TexGen.flash_lobe(101 + i))
+	T.flash_core = [TexGen.flash_core(201), TexGen.flash_core(202)]
 	T.slash = TexGen.slash()
 	T.smoke = TexGen.smoke(64, 3)
 	T.light = Dungeon.make_light_texture()
@@ -388,39 +392,67 @@ func flash_layer(tex: Texture2D, screen_pos: Vector2, rot: float, color: Color, 
 	f["a"] = color.a
 
 
-## Weapon muzzle flash. style: {color, scale, light, range, wide, sparks}
-## Big and layered on purpose (the owner wants gunfire to feel epic): a forward cone of
-## fire, a white-hot cross flare, a bloom, a burst of light and a wisp of smoke. It lasts
-## only ~4 frames, so it never hides the fight.
+## Weapon muzzle flash. style: {color, scale, light, range, wide, sparks, rapid}
+## Built on Claude of Duty's rules for a flash (github.com/mshumer/claude-of-duty,
+## src/fx/muzzle.js, MIT), which the owner asked for (2026-11-29), keeping our size:
+## * never stack radial stars (the "cartoon sticker"): a few one-sided tongues of gas
+##   (T.lobes) leave the crown at uneven angles, one choked short and one long, re-rolled
+##   every shot (count, roll, lengths), so no two shots look alike;
+## * a small lumpy core welded to the crown is the only thing that goes white; the gas
+##   around it is an order of magnitude dimmer and deeply tinted (the gun's colour);
+## * the burn is 2-4 frames; what lingers is smoke; powder sparks stay in a forward cone.
 const MUZZLE_BOOST := 2.3
 
 func muzzle(screen_pos: Vector2, gdir: Vector2, style: Dictionary) -> void:
 	var sdir := Iso.to_screen(gdir).normalized()
 	var ang := sdir.angle()
 	var col: Color = style.get("color", Color(1, 0.8, 0.5))
-	var gk: float = style.get("scale", 1.0) * MUZZLE_BOOST
+	var gk: float = style.get("scale", 1.0) * MUZZLE_BOOST * randf_range(0.88, 1.12)
 	var wide: bool = style.get("wide", false)
-	var dur: float = style.get("dur", 0.07)
-	var j := randf_range(0.85, 1.15)
-	# the cone of fire, punching forward
-	flash_layer(T.flash_wide if wide else T.flash, screen_pos, ang + randf_range(-0.07, 0.07), col * Color(2.4, 2.2, 2.0, 1.0),
-		Vector2(0.55, 0.5) * gk * j, Vector2(1.15, 0.85 if wide else 0.7) * gk * j, dur, Vector2(44, 0))
-	# a second, hotter and thinner tongue inside it
-	flash_layer(T.flash, screen_pos, ang + randf_range(-0.04, 0.04), Color(2.8, 2.5, 2.1, 0.9),
-		Vector2(0.4, 0.22) * gk, Vector2(0.9, 0.3) * gk, dur * 0.7, Vector2(44, 0))
-	# white-hot cross flare at the barrel
-	flash_layer(T.star, screen_pos, ang + PI * 0.25 + randf_range(-0.3, 0.3), Color(3.0, 2.7, 2.3, 1.0),
-		Vector2(0.25, 0.25) * gk, Vector2(0.75, 0.75) * gk, dur * 0.8)
-	# spikes of light shooting out of the barrel, fanned forward (wider for the blunderbuss)
-	spikes(screen_pos, ang, 0.75 if wide else 0.42, 6 if wide else 4, 85.0 * gk, Color(3.0, 2.6, 1.9, 0.95))
-	# bloom
-	flash_layer(T.glow, screen_pos + sdir * 14.0 * gk, 0.0, col * Color(1.9, 1.6, 1.3, 0.85),
-		Vector2(0.3, 0.26) * gk, Vector2(1.0, 0.85) * gk, dur * 1.7)
-	# rapid-fire guns keep their light lit almost constantly: boost only the big single shots
+	var gain := randf_range(0.86, 1.14)
+	var hot := col.lerp(Color.WHITE, 0.55)
+	# the gas: the gun's colour, saturated and only just over white, so the bloom keeps its hue
+	var gas := Color(col.r, col.g, col.b).lerp(Color(col.r, col.g, col.b) * Color(col.r, col.g, col.b), 0.35)
+	# the core: a lumpy ball welded to the crown, and a white-hot heart inside it, gone first
+	var core: Texture2D = T.flash_core[randi() % T.flash_core.size()]
+	flash_layer(core, screen_pos, randf() * TAU, hot * Color(1.7, 1.6, 1.5, 1.0) * gain,
+		Vector2(0.3, 0.27) * gk, Vector2(0.48, 0.43) * gk, 0.062)
+	flash_layer(T.core, screen_pos, randf() * TAU, Color(2.6, 2.45, 2.3, 1.0) * gain,
+		Vector2(0.14, 0.13) * gk, Vector2(0.24, 0.22) * gk, 0.046)
+	# tongues of gas, one per "port": uneven, one choked, one long, rolled as a set
+	var n := (4 if wide else 3) + (1 if randf() < 0.45 else 0)
+	var roll0 := randf() * TAU
+	var weak := randi() % n
+	var big := randi() % n
+	var spread := 1.35 if wide else 1.0
+	for i in n:
+		var roll := roll0 + float(i) / n * TAU + randf_range(-0.55, 0.55)
+		var pitch := randf_range(0.4, 0.85)
+		# the 3D tongue (pitched off the bore, rolled about it) seen from above: its screen
+		# angle off the bore, and how much of its length shows
+		var side := sin(roll) * sin(pitch) + cos(roll) * sin(pitch) * 0.45
+		var fwd := cos(pitch)
+		var off := atan2(side, fwd) * spread
+		var seen := clampf(Vector2(fwd, side).length(), 0.55, 1.0)
+		var choke := randf_range(0.4, 0.62) if i == weak else (randf_range(1.1, 1.35) if i == big else randf_range(0.78, 1.0))
+		var length := (82.0 + 60.0 * pow(randf(), 1.5)) * gk * choke * seen
+		var width := length * randf_range(0.55, 0.7)
+		var lobe: Texture2D = T.lobes[randi() % T.lobes.size()]
+		var s1 := Vector2(length / 96.0, width / 96.0)
+		flash_layer(lobe, screen_pos, ang + off + randf_range(-0.1, 0.1),
+			gas * Color(1.0, 0.95, 0.9, 0.95) * gain * clampf(choke, 0.7, 1.1),
+			s1 * 0.75, s1, randf_range(0.04, 0.062), Vector2(44, 0))
+	# the forward gas jet: short, or it reads as a hard spike
+	var jet := Vector2(0.95, 0.28) * gk * (1.3 if wide else 1.0)
+	flash_layer(T.lobes[randi() % T.lobes.size()], screen_pos, ang, hot * Color(1.5, 1.4, 1.25, 0.85) * gain,
+		jet * Vector2(0.8, 1.0), jet, 0.044, Vector2(44, 0))
+	# bloom, light, powder sparks (forward cone), and the smoke that lingers after
+	flash_layer(T.glow, screen_pos + sdir * 10.0 * gk, 0.0, gas * Color(1.0, 0.9, 0.8, 0.45),
+		Vector2(0.3, 0.26) * gk, Vector2(0.8, 0.7) * gk, 0.09)
 	var lk := 0.75 if style.get("rapid", false) else 1.35
 	light_flash(screen_pos, col, style.get("light", 1.6) * lk, style.get("range", 4.0) * (1.0 if style.get("rapid", false) else 1.3), 0.1, 60.0)
-	emit("puff", screen_pos + sdir * 22.0 * gk, ang, Color(0.62, 0.6, 0.58, 0.32), 0.3 + 0.25 * minf(gk, 2.0))
-	emit("sparks", screen_pos, ang, col * 2.6, maxf(style.get("sparks", 0.0), 0.12))
+	emit("sparks", screen_pos, ang, col.lerp(Color(1.0, 0.6, 0.25), 0.4) * 2.6, maxf(style.get("sparks", 0.0), 0.12))
+	emit("puff", screen_pos + sdir * 26.0 * gk, ang, Color(0.62, 0.6, 0.58, 0.3), 0.3 + 0.25 * minf(gk, 2.0))
 
 
 ## Per-weapon flourish on top of the flash (WeaponData.muzzle_fx).

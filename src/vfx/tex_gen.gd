@@ -40,7 +40,7 @@ static func spark() -> Texture2D:
 		for x in 12:
 			var dx := (x - 5.5) / 5.5
 			var fy := float(y) / 47.0
-			var a := exp(-dx * dx * 4.0) * pow(1.0 - absf(fy - 0.35) / 0.65, 1.5)
+			var a := exp(-dx * dx * 4.0) * pow(maxf(0.0, 1.0 - absf(fy - 0.35) / 0.65), 1.5) * smoothstep(0.0, 0.12, fy) * smoothstep(0.0, 0.12, 1.0 - fy)
 			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0, 1)))
 	return ImageTexture.create_from_image(img)
 
@@ -145,4 +145,71 @@ static func slash() -> Texture2D:
 			var tip := pow(arc, 0.6)
 			var a := band * tip * (0.6 + 0.4 * (1.0 - absf(ang) / 1.35))
 			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0, 1)))
+	return ImageTexture.create_from_image(img)
+
+
+## ONE tongue of burning gas for a muzzle flash, root at the left edge, tip to the right:
+## swells past the crown, tapers to a torn tip, leans and wanders, one flank smooth and
+## one shredded, turbulent inside. Deliberately one-sided: VFX.muzzle stamps a few at
+## uneven angles, so there is never a radial starburst. A port of Claude of Duty's
+## FLASH_LOBE painter (github.com/mshumer/claude-of-duty, src/fx/atlas.js, MIT). Heat is
+## baked as brightness (white root, dimmer sooty tip); the gun's colour is the modulate.
+static func flash_lobe(seed_: int, size := 96) -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.seed = seed_
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.fractal_type = FastNoiseLite.FRACTAL_FBM
+	nz.fractal_octaves = 4
+	nz.frequency = 0.35
+	var fbm := func(a: float, b: float) -> float: return clampf(0.5 + 0.75 * nz.get_noise_2d(a, b), 0.0, 1.0)
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for py in size:
+		for px in size:
+			var x := (px + 0.5) / size * 2.0 - 1.0
+			var y := ((py + 0.5) / size * 2.0 - 1.0) * 1.7   # a slimmer tongue than the square tile
+			var u := clampf((x + 1.0) * 0.5, 0.0, 1.0)
+			var swell := pow(u + 0.02, 0.5) * pow(1.0 - u, 0.7)
+			var lean: float = 0.26 * u * u - 0.07 * u + 0.2 * (float(fbm.call(u * 2.4 + 4.1, 8.3)) - 0.5) * u
+			var w := 0.04 + 1.5 * swell
+			var shear: float = fbm.call(u * 4.6 - 3.3, y * 2.2 + 1.9)
+			var flank := smoothstep(0.0, 0.5, (y - lean) / maxf(w, 0.001))
+			w *= 1.0 - flank * (1.0 - shear) * 0.5
+			var q: float = (y - lean) / maxf(w, 0.001)
+			var a := exp(-q * q * 2.0)
+			var frag: float = fbm.call(u * 6.8 + 12.7, y * 4.4 - 6.4)
+			a *= 1.0 - smoothstep(0.46, 1.0, u) * (1.0 - frag) * 1.5
+			a *= 0.72 + 0.46 * fbm.call(u * 7.9 - 8.1, y * 3.6 + 15.2)
+			a *= smoothstep(-1.0, -0.86, x) * smoothstep(1.0, 0.86, u)
+			a += exp(-((x + 0.8) * (x + 0.8) * 13.0 + y * y * 30.0)) * 0.85
+			var edge := clampf(absf(q) * 0.72, 0.0, 1.0)
+			var heat := 1.0 - clampf(smoothstep(0.02, 0.72, u) * 0.6 + edge * 0.3, 0.0, 1.0)
+			var soot := smoothstep(0.62, 1.0, u) * 0.34
+			var v := clampf((0.45 + 0.55 * heat) * (1.0 - soot), 0.0, 1.0)
+			# never touch the tile's border (a clipped edge glows as a hard rectangle)
+			a *= smoothstep(1.7, 1.36, absf(y)) * smoothstep(-1.0, -0.9, x) * smoothstep(1.0, 0.9, x)
+			img.set_pixel(px, py, Color(v, v, v, clampf(a, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
+
+
+## The choked, boiling gas ball at the muzzle crown: a lumpy (never round) silhouette with a
+## churning interior, hottest in the middle.
+static func flash_core(seed_: int, size := 64) -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.seed = seed_
+	nz.fractal_octaves = 3
+	nz.frequency = 0.35
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for py in size:
+		for px in size:
+			var x := (px + 0.5) / size * 2.0 - 1.0
+			var y := (py + 0.5) / size * 2.0 - 1.0
+			var r := sqrt(x * x + y * y)
+			var ang := atan2(y, x)
+			var lump := clampf(0.5 + 0.75 * nz.get_noise_2d(cos(ang) * 1.7 + 30.0, sin(ang) * 1.7 + 9.0), 0.0, 1.0)
+			var rad := 0.55 + 0.35 * lump
+			var a := clampf(1.0 - r / rad, 0.0, 1.0)
+			a = pow(a, 0.8) * (0.8 + 0.4 * (0.5 + 0.5 * nz.get_noise_2d(x * 3.0, y * 3.0)))
+			var v := clampf(1.0 - r * 0.6, 0.0, 1.0)
+			a *= smoothstep(1.0, 0.85, r)
+			img.set_pixel(px, py, Color(v, v, v, clampf(a, 0.0, 1.0)))
 	return ImageTexture.create_from_image(img)

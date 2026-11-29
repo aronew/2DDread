@@ -85,6 +85,7 @@ func _ready() -> void:
 	camera.snap()
 	post = PostFX.new()
 	add_child(post)
+	_apply_grade()
 	hud = HUD.new()
 	add_child(hud)
 	Events.player_died.connect(_on_player_died)
@@ -436,6 +437,18 @@ func descend() -> void:
 	call_deferred("_rebuild")
 
 
+## The colour grade of where we are (GradeLut presets: temple, phlegethon, hub; the old
+## test level gets the temple's). --grade=NAME forces one (none = off).
+func _apply_grade() -> void:
+	if post == null:
+		return
+	var g := "hub" if level_kind == "hub" else (level_kind if GradeLut.PRESETS.has(level_kind) else "temple")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--grade="):
+			g = a.substr(8)
+	post.set_grade(g)
+
+
 ## Leave the hub on the ferry for a shore at a depth.
 func sail(depth: int, shore := "temple") -> void:
 	VFX.screen_flash(Color(0.45, 1.0, 0.75, 0.9), 0.6)
@@ -460,6 +473,7 @@ func _rebuild() -> void:
 	Game.grid.rebuild([])
 	level_root.free()
 	build_level()
+	_apply_grade()
 	player.build.recalc()
 	player.on_stats_changed()
 	player.hp = player.max_hp
@@ -588,6 +602,18 @@ func _parse_args() -> void:
 			Meta.shores[sh] = true   # dev: the ferry lists every shore
 	if opts.has("souls"):
 		Meta.souls = int(opts["souls"])   # dev: start with this many souls (not saved by itself)
+	if opts.has("muzzle-test"):
+		# dev: at N s, one muzzle flash per gun in a row in front of the player, then time
+		# stops (the screenshots keep going), to look at the flashes still
+		get_tree().create_timer(float(opts["muzzle-test"])).timeout.connect(func():
+			Engine.time_scale = 0.002   # freeze first, so the still shows the flashes at their peak
+			var ids := ["rifle", "shotgun", "arc", "rail", "repeater", "lance", "scatter"]
+			for k in ids.size():
+				var d: WeaponData = WeaponDB.get_data(StringName(ids[k]))
+				var g: Vector2 = player.gpos + Vector2(Iso.m(-6.0 + k * 2.0), Iso.m(-2.5 + (k % 2) * 1.5))
+				VFX.muzzle(Iso.lift(g, 1.2), Vector2(1, 0.25).normalized(), {"color": d.muzzle_color, "scale": d.muzzle_scale,
+					"wide": d.muzzle_wide, "light": 0.0, "range": 3.5 + d.muzzle_scale * 2.0})
+			)
 	if opts.has("open-exit") and portal:
 		portal.activate()   # dev: open the descent portal now (to look at it)
 	if opts.has("dmg-mult"):

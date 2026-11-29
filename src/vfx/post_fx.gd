@@ -31,6 +31,12 @@ func _ready() -> void:
 
 
 ## Full = screen-reading shader (aberration, desaturation); lite = alpha overlay only.
+## The colour grade for a place (GradeLut preset), blended in by `amount` (full post only).
+func set_grade(preset: String, amount := 1.0) -> void:
+	mat.set_shader_parameter("grade_lut", GradeLut.texture(preset))
+	mat.set_shader_parameter("grade_amount", amount if preset != "none" else 0.0)
+
+
 func set_full(full: bool) -> void:
 	mat.shader = FULL if full else LITE
 

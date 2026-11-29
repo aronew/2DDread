@@ -1,6 +1,7 @@
 shader_type canvas_item;
 // Screen-space finishing: shockwave distortion, vignette, chromatic aberration kicks,
-// damage edge pulse, low-health desaturation, full-screen flash and fine film grain.
+// damage edge pulse, low-health desaturation, full-screen flash, fine film grain, and the
+// shore's colour grade (GradeLut, applied before the vignette and the damage tints).
 // Shockwaves: up to 4 rings (PostFX.shockwave), each vec4(centre uv, radius, strength);
 // flattened 2:1 so they lie on the isometric ground like everything else.
 
@@ -13,6 +14,9 @@ uniform float vignette = 0.42;
 uniform float time_s = 0.0;
 uniform vec4 waves[4];
 uniform float aspect = 1.7778;
+// the colour grade (GradeLut): a 33^3 lookup table, blended in by grade_amount
+uniform sampler3D grade_lut : filter_linear, repeat_disable;
+uniform float grade_amount = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -40,6 +44,10 @@ void fragment() {
 	col.r = texture(screen_tex, uv + off).r;
 	col.g = texture(screen_tex, uv).g;
 	col.b = texture(screen_tex, uv - off).b;
+	if (grade_amount > 0.0) {
+		vec3 lc = clamp(col, 0.0, 1.0) * (32.0 / 33.0) + 0.5 / 33.0;
+		col = mix(col, texture(grade_lut, lc).rgb + max(col - 1.0, 0.0), grade_amount);
+	}
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(lum) * vec3(1.1, 0.85, 0.85), low_health * 0.45);
 	float vig = smoothstep(0.85, 0.25, d * (1.0 + vignette));

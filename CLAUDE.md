@@ -436,10 +436,16 @@ All of this is playable, and a bot plays the whole route without errors:
 - **Presentation:**
   - Pooled VFX: particles, lights, decals, telegraphs.
   - **Combat feel (2026-11-28, the owner asked for exaggerated, epic, satisfying combat):**
-    - Muzzle flashes are layered and big (`VFX.muzzle`, `MUZZLE_BOOST`): a fire cone, a hot
-      inner tongue, a white-hot cross flare (`T.star`), a bloom and a burst of light. They use
-      pooled, animated flash layers (`VFX.flash_layer`, 48 sprites), never new nodes per shot.
-      Rapid-fire guns get less light so the floor doesn't glow constantly.
+    - Muzzle flashes are big (`VFX.muzzle`, `MUZZLE_BOOST`) and, since 2026-11-29, built on
+      Claude of Duty's rules for a flash (github.com/mshumer/claude-of-duty `src/fx/muzzle.js`,
+      MIT; the owner asked): no radial stars (the "cartoon sticker"); 3-5 one-sided tongues of
+      gas (`TexGen.flash_lobe`, 4 noise variants in `T.lobes`, a port of their FLASH_LOBE
+      painter) leave the crown at uneven angles, one choked short and one long, re-rolled
+      every shot; a small lumpy core (`T.flash_core`) and a white-hot heart are the only white;
+      the gas is the gun's own colour, dim enough that bloom keeps the hue; a short forward
+      jet, powder sparks in a forward cone, smoke after. 2-4 frames. Pooled flash layers
+      (`VFX.flash_layer`), never new nodes per shot. Rapid-fire guns get less light.
+      `--muzzle-test=S` fires one flash per gun at S s and freezes time, to look at them.
     - Bullets and pellets draw a tapering ribbon of light along their path
       (`ProjectileSystem.TRAIL_LEN`, `_ribbon`); a spent bullet's trail lingers for
       `AFTERGLOW_T`. The rail beam is thicker and lasts 0.45 s; lightning has a soft halo
@@ -463,6 +469,13 @@ All of this is playable, and a bot plays the whole route without errors:
     as an upright black-and-purple vortex on a rune circle (y-sorted with walls and actors,
     so it stands in front of the back wall). `--open-exit` opens it at once, to look at it.
   - Hit-stop, trauma shake, HDR glow, post FX.
+  - **Colour grade (2026-11-29):** the full post shader runs the frame through a 33³ lookup
+    table computed in code (`GradeLut`, `src/vfx/grade_lut.gd`, a port of Claude of Duty's
+    procedural grade `src/render/lut.js`: ASC-CDL, split tone, saturation, film-shoulder
+    highlight desaturation, a contrast S-curve on mid grey). One preset per place (`temple`:
+    cool teal shadows and gold highlights; `phlegethon`: ember highlights, plum shadows;
+    `hub`: violet dusk), set by `World._apply_grade()`; `--grade=none` turns it off to
+    compare. Full post only (Medium/High).
   - Normal-mapped dynamic 2D lights.
   - Green soul-fire abyss shader.
   - Procedural SFX and layered music.
