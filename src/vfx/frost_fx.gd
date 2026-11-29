@@ -12,8 +12,8 @@ const ICE_FLASH := Color(0.7, 0.93, 1.0)    # enemies' hit flash on this shore
 
 static func make_pools(v) -> void:
 	# inked ice slivers tumbling out of a kill (lit layer, normal blend, so the ink reads)
-	v._make_pool("ice_shards", 10, {"amount": 22, "life": 0.85, "tex": v.T.ice_shards, "frames": 4, "spread": 75.0,
-		"v": [240, 760], "grav": 1500.0, "damp": [40, 110], "scale": [0.55, 1.35], "additive": false,
+	v._make_pool("ice_shards", 10, {"amount": 26, "life": 0.85, "tex": v.T.ice_shards, "frames": 4, "spread": 75.0,
+		"v": [260, 820], "grav": 1500.0, "damp": [40, 110], "scale": [0.8, 1.9], "additive": false,
 		"angle": true, "spin": true, "rand_life": 0.35, "radius": 14.0})
 	# glints: the shards catching the light as they turn
 	v._make_pool("ice_glints", 8, {"amount": 14, "life": 0.75, "tex": v.T.star, "spread": 85.0, "v": [200, 640],
@@ -48,13 +48,13 @@ static func shatter(g: Vector2, h_m: float, size: float, dir: Vector2, big: bool
 	VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(2.2, 2.8, 3.2, 1.0), Vector2(0.35, 0.35) * sz, Vector2(1.4, 1.4) * sz, 0.13)
 	VFX.flash_layer(VFX.T.glow, core, 0.0, Color(0.55, 1.1, 1.6, 0.8), Vector2(0.5, 0.5) * sz, Vector2(2.0, 1.8) * sz, 0.2)
 	VFX.spikes(core, ang, 1.6, 5 if big else 3, 70.0 * sz, Color(2.0, 2.7, 3.2, 0.9), 0.07)
-	VFX.ring(g, Iso.m(1.2) * sz, Color(0.65, 0.92, 1.0, 0.9), 0.3, 0.15)
+	VFX.ring(g, Iso.m(1.0) * sz, Color(0.5, 0.8, 1.0, 0.55), 0.26, 0.2)
 	VFX.light_flash(core, ICE, 1.4 if not big else 2.4, 2.0 + sz, 0.28)
 	# hoarfrost where it died: a full frost bloom under heavies, a faint dusting under the rest
 	if big:
-		VFX.decal(g, VFX.T.frost, Color(0.78, 0.94, 1.0, 0.72), Iso.m(2.4) * sz)
+		VFX.decal(g, VFX.T.frost, Color(0.62, 0.86, 1.0, 0.42), Iso.m(2.2) * sz)
 	else:
-		VFX.decal(g, VFX.T.frost, Color(0.78, 0.94, 1.0, 0.38), Iso.m(1.3) * sz)
+		VFX.decal(g, VFX.T.frost, Color(0.62, 0.86, 1.0, 0.24), Iso.m(1.2) * sz)
 	Audio.play("ice_shatter_big" if big else "ice_shatter", g)
 
 

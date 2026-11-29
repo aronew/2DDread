@@ -695,6 +695,21 @@ func _parse_args() -> void:
 				VFX.muzzle(Iso.lift(g, 1.2), Vector2(1, 0.25).normalized(), {"color": d.muzzle_color, "scale": d.muzzle_scale,
 					"wide": d.muzzle_wide, "light": 0.0, "range": 3.5 + d.muzzle_scale * 2.0})
 			)
+	if opts.has("frost-test"):
+		# dev: at N s, three ice-shatter kills (small, big, elite-sized) and a row of frost
+		# impacts in front of the player, then time stops 0.12 s later (mid-burst), to look
+		# at them still. Frozen shore only (VFX.frost).
+		get_tree().create_timer(float(opts["frost-test"])).timeout.connect(func():
+			if not VFX.frost:
+				return
+			var p0: Vector2 = player.gpos
+			FrostFX.shatter(p0 + Vector2(Iso.m(-3.5), Iso.m(-1.0)), 0.5, 1.0, Vector2(-1, -0.3).normalized(), false)
+			FrostFX.shatter(p0 + Vector2(Iso.m(2.5), Iso.m(-3.0)), 1.0, 2.0, Vector2(0.6, -1).normalized(), true)
+			FrostFX.shatter(p0 + Vector2(Iso.m(3.5), Iso.m(2.5)), 1.1, 2.6, Vector2(1, 0.2).normalized(), true)
+			for k in 3:
+				VFX.impact(p0 + Vector2(Iso.m(-2.0 + k * 1.5), Iso.m(3.0)), 1.0, Vector2(-1, 0), ["flesh", "armor", "metal"][k])
+			get_tree().create_timer(0.12, true, false, true).timeout.connect(func(): Engine.time_scale = 0.002)
+			)
 	if opts.has("open-exit") and portal:
 		portal.activate()   # dev: open the descent portal now (to look at it)
 	if opts.has("dmg-mult"):

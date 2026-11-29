@@ -502,6 +502,36 @@ All of this is playable, and a bot plays the whole route without errors:
     cool teal shadows and gold highlights; `phlegethon`: ember highlights, plum shadows;
     `hub`: violet dusk), set by `World._apply_grade()`; `--grade=none` turns it off to
     compare. Full post only (Medium/High).
+  - **The frozen shore's air and ice kills (Cocytus, 2026-11-29):** everything keys off
+    `World.is_frozen_shore()` (the one place the id is checked: `forge` or `cocytus`;
+    `--no-frost` turns it off for A/B), which sets `VFX.frost` before each level is built.
+    - `FrostAtmosphere` (`src/vfx/frost_atmosphere.gd`, built with the level, kept on the
+      camera): snow in three depths (fine flakes under the actors at z -12, a mid layer, a
+      few big out-of-focus flakes in front of the lens at z 40) plus twinkling glints, all GPU
+      particles drifting down-right with the wind; faint cyan-to-violet **aurora light shafts**
+      slanting from the upper left (one world-space shader quad, z 36, additive, off on Low);
+      a cold **soul-light pool** (tier-1 light + faint floor glow) at a third and two thirds of
+      every room's back wall, and the level's own lights pulled to ice-blue/cyan; **breath**
+      puffs from the gunslinger every ~2 s and from a nearby walker now and then; a quiet
+      looping **wailing wind** (`assets/audio/wind_cocytus.wav`, `gen_sfx.py`).
+    - `World._apply_mood()`: warm `AmbientMotes` off (`set_frost`), `GroundFog.set_cold`
+      (pale ice-blue, thicker, faster drift), `PostFX.set_frost` (the vignette goes indigo
+      and pale rime with crystal veins creeps in from the corners; the lite shader only cools
+      and frosts the rim), CanvasModulate a touch cooler, grade preset `cocytus` (cyan
+      highlights, indigo shadows, pale-blue whites). Shore names are announced in ice blue,
+      and sailing there flashes cold blue instead of soul-green.
+    - `FrostFX` (`src/vfx/frost_fx.gd`, pools made only on that shore): a kill **shatters**:
+      the body freezes pale cyan and dissolves in 0.2 s while inked ice shards (`TexGen.
+      ice_shards`, a 4-frame atlas picked per particle) tumble out along the blow and up,
+      glints twinkle, frost dust puffs, a cold star pop, ring and light, `ice_shatter(_big)`
+      sounds, and hoarfrost (`TexGen.frost_decal`) is left on the floor (a full bloom under
+      heavies and elites, a faint dusting under the rest). Bullet hits throw six-pointed
+      frost crystals and a cold glint instead of sparks and blood (wall hits keep some of the
+      gun's colour); enemies' hit flash is pale cyan. Enemy shots (`shard`, `acid`) and
+      energy hits are unchanged. `--frost-test=S` fires three shatters and three impacts at
+      S s and freezes time mid-burst, for stills.
+    - Software-rendered screenshots (lavapipe) look far too dark with HDR 2D on: take them
+      with `--gfx=high --g-hdr=false` (the auto preset there is Low: no fog, shafts or full post).
   - Normal-mapped dynamic 2D lights.
   - Green soul-fire abyss shader.
   - Procedural SFX and layered music.
