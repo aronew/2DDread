@@ -78,6 +78,15 @@ var _hit_punch := 0.0            # 1 on a hit, decays: squash and stretch
 var _death_vel := Vector2.ZERO   # the corpse is flung along the killing blow
 var _death_spin := 0.0
 var _death_t := 0.0
+# Cocytus frost (Frost): chill builds to a freeze; black ice keeps knocked bodies sliding
+var chill := 0.0
+var chill_hold := 0.0
+var frozen_t := 0.0
+var thaw_immune := 0.0
+var ice_block: Node2D = null
+var knock_src: Object = null     # who pushed it last: wall slams are credited to them
+var slam_cd := 0.0
+var _ice := 0.0                  # how icy the floor under it is (Dungeon.ice_at)
 
 
 func setup(d: EnemyData, g: Vector2, opts := {}) -> void:
@@ -192,6 +201,21 @@ func _process(dt: float) -> void:
 	state_t += dt
 	attack_cd -= dt
 	_process_status(dt)
+	if not alive:
+		return
+	Frost.process(self, dt)
+	slam_cd -= dt
+	if frozen_t > 0.0:
+		# frozen solid: no thinking, no attacking; it only slides where it is pushed
+		frozen_t -= dt
+		state = S.STAGGER
+		state_t = 0.0
+		vel = Vector2.ZERO
+		if frozen_t <= 0.0:
+			Frost.thaw(self)
+		_integrate(dt)
+		_update_visual(dt)
+		return
 	stagger_meter = maxf(0.0, stagger_meter - data.stagger_threshold * 0.25 * dt)
 	if is_elite:
 		Elite.process(self, dt)
@@ -239,7 +263,7 @@ func dist_to_player() -> float:
 
 
 func move_speed() -> float:
-	var s := Iso.m(data.speed_m) * speed_mult
+	var s := Iso.m(data.speed_m) * speed_mult * (1.0 - Frost.CHILL_SLOW * chill / Frost.CHILL_MAX)
 	if status.has(&"shock"):
 		s *= 0.72
 	return s
@@ -271,7 +295,8 @@ func _clear_walk(target: Vector2) -> bool:
 
 
 func desire(v: Vector2, dt: float) -> void:
-	vel = vel.move_toward(v, Iso.m(data.accel_m) * dt)
+	# on black ice its feet barely grip: it overshoots turns and slides past
+	vel = vel.move_toward(v, Iso.m(data.accel_m) * dt * lerpf(1.0, Frost.ENEMY_GRIP, _ice))
 
 
 func turn_toward(dir: Vector2, dt: float, rate := -1.0) -> void:
@@ -292,6 +317,8 @@ func _integrate(dt: float) -> void:
 		var l := d.length()
 		var rr: float = (radius + o.radius) * 0.9
 		if l < rr:
+			if _ice > 0.3 or frozen_t > 0.0:
+				Frost.collide(self, o)   # skating into it: bowling
 			var push := (rr - l) / rr
 			sep += (d / maxf(l, 0.01) if l > 0.01 else Vector2.from_angle(_rng_offset)) * push * (o.data.mass / (o.data.mass + data.mass))
 	var motion := (vel + knock) * dt + sep * Iso.m(5.0) * dt
@@ -299,9 +326,22 @@ func _integrate(dt: float) -> void:
 	gpos = Game.dungeon.move_circle(gpos, motion, radius, data.flying)
 	gpos = Game.dungeon.unstick(gpos, data.flying)
 	if knock.length() > 1.0 and (gpos - before).length() < (knock * dt).length() * 0.3:
+		Frost.wall_impact(self, knock, _ice)
 		on_wall_impact(knock)
 		knock *= 0.2
-	knock = knock.move_toward(Vector2.ZERO, Iso.m(55.0) * dt * maxf(1.0, data.mass * 0.6))
+	# friction: the floor's grip stops a knocked body fast; on black ice (or frozen into a
+	# block) little is left of it and the body skates, slowed mostly by drag
+	_ice = 0.0 if data.flying else Game.dungeon.ice_at(gpos)
+	var slide := maxf(_ice, Frost.FROZEN_SLIDE if frozen_t > 0.0 else 0.0)
+	var heavy := maxf(1.0, data.mass * 0.6)
+	var grip := Iso.m(55.0) * heavy
+	if slide > 0.0:
+		var kv := knock.length()
+		var on_ice := (Iso.m(Frost.ICE_FRICTION_M) + Frost.ICE_DRAG * kv) * sqrt(heavy)
+		grip = lerpf(grip, on_ice, slide)
+	knock = knock.move_toward(Vector2.ZERO, grip * dt)
+	if _ice > 0.5 and frozen_t <= 0.0 and knock.length() > Iso.m(Frost.SLIDE_CHILL_MIN_M):
+		Frost.add_chill(self, Frost.SLIDE_CHILL * dt)
 	position = Iso.to_screen(gpos)
 
 
@@ -327,7 +367,9 @@ func _update_visual(dt: float) -> void:
 		if _flinch_t >= FLINCH_T or _attack_frame >= 0.0:
 			_flinch_t = -1.0
 	var spd := vel.length() / Iso.PX_PER_M
-	if _attack_frame >= 0.0:
+	if frozen_t > 0.0:
+		pass   # frozen mid-stride: the frame it froze on holds
+	elif _attack_frame >= 0.0:
 		_set_sheet(_sheet_attack)
 		var f: int = clampi(int(_attack_frame * _sheet_attack.cols), 0, _sheet_attack.cols - 1)
 		body.region_rect = _sheet_attack.region(d, f)
@@ -358,7 +400,7 @@ func _update_visual(dt: float) -> void:
 		body.scale = _base_scale * Vector2(1.0 + 0.16 * q, 1.0 - 0.12 * q)
 		glow.scale = body.scale
 	var fl := _flash
-	if state == S.STAGGER:
+	if state == S.STAGGER and frozen_t <= 0.0:
 		fl = maxf(fl, 0.25 + 0.2 * sin(state_t * 30.0))
 	_set_param("flash", snappedf(fl, 0.02))
 	var tint_a := 0.0
@@ -369,6 +411,12 @@ func _update_visual(dt: float) -> void:
 	elif status.has(&"burn"):
 		tint_a = 0.4
 		tint_c = Color(1.0, 0.5, 0.2)
+	if frozen_t > 0.0:
+		tint_a = 0.7
+		tint_c = Frost.ICE
+	elif chill > 0.0 and chill / Frost.CHILL_MAX * 0.5 > tint_a:
+		tint_a = chill / Frost.CHILL_MAX * 0.5   # chilled: paling toward ice
+		tint_c = Frost.ICE
 	if state == S.WINDUP:
 		# (a boss is huge and its wind-ups are long: a lighter pulse, the red ground marker
 		# carries the warning)
@@ -434,7 +482,7 @@ func take_damage(info: DamageInfo) -> float:
 	var deflect := false
 	if data.front_armor > 0.0 and not info.is_dot and not info.is_explosion and info.direction != Vector2.ZERO:
 		var face_dot := facing.dot(-info.direction)
-		if face_dot > 0.45 and state != S.STAGGER and armor_hp > 0.0:
+		if face_dot > 0.45 and state != S.STAGGER and frozen_t <= 0.0 and armor_hp > 0.0:
 			armor_hp -= amt * data.front_armor
 			amt *= 1.0 - data.front_armor
 			deflect = true
@@ -446,6 +494,8 @@ func take_damage(info: DamageInfo) -> float:
 	if status.has(&"shock"):
 		amt *= 1.2
 		_shock_arc(info, amt)
+	if info.tags.has("shatter"):
+		Frost.shattered(self, info)
 	if shield > 0.0:
 		var absorbed := minf(shield, amt)
 		shield -= absorbed
@@ -472,6 +522,8 @@ func take_damage(info: DamageInfo) -> float:
 			_last_flinch = now
 			_flinch_t = 0.0
 	if info.knockback > 0.0 and info.direction != Vector2.ZERO:
+		if info.source:
+			knock_src = info.source
 		var kb := info.knockback / maxf(0.3, data.mass)
 		if state == S.STAGGER:
 			kb *= 1.3
@@ -490,7 +542,7 @@ func take_damage(info: DamageInfo) -> float:
 		Audio.play("impact_armor", gpos)
 	elif weak:
 		col = Color(1.0, 0.85, 0.3)
-	if (amt >= 0.5 or info.crit) and not info.execute:   # executes say EXECUTED instead
+	if (amt >= 0.5 or info.crit) and not info.execute and not (info.tags.has("shatter") and hp - amt <= 0.0):   # executes say EXECUTED instead, shatters SHATTERED
 		VFX.damage_number(gpos, hit_height + 0.5 * data.visual_scale + (0.3 if is_elite else 0.0), amt, info.crit or weak, col)
 	if not info.is_dot and not deflect:
 		Audio.play("impact_flesh", gpos)
@@ -627,6 +679,12 @@ func die(info: DamageInfo) -> void:
 		return
 	alive = false
 	hp = 0.0
+	if frozen_t > 0.0:
+		# killed in the ice by something that couldn't shatter it: the block still breaks
+		Frost.thaw(self, true)
+		blood_color = Frost.ICE
+		VFX.emit("gibs", Iso.lift(gpos, hit_height), -PI / 2, Frost.ICE, 0.6)
+		Audio.play("ice_shatter", gpos, -6.0, 1.15)
 	state = S.DEAD
 	clear_telegraph()
 	_attack_frame = -1.0

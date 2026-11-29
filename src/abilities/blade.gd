@@ -177,8 +177,8 @@ func _magnet(p):
 		if a > MAGNET_ARC or not Game.dungeon.has_los(p.gpos, e.gpos):
 			continue
 		var s := d / Iso.m(MAGNET_M) + a * 0.6
-		if _executable(e):
-			s -= 0.4
+		if _executable(e) or e.frozen_t > 0.0:
+			s -= 0.4   # the lunge prefers a finish: a staggered or frozen enemy
 		if s < best_s:
 			best_s = s
 			best = e
@@ -260,7 +260,7 @@ func _hit(p, e, dmg: float, stagger: float, kb_m: float, dir: Vector2, heavy: bo
 		_execute(p, e, dir)
 		return 1
 	var tough: bool = e.is_elite or e.data.boss
-	var punish: bool = e.staggered()
+	var punish: bool = e.staggered() and e.frozen_t <= 0.0   # (frozen: the blade shatters it, Frost)
 	var d := DamageInfo.make(dmg * power(p) * (PUNISH_MULT if punish else 1.0), DamageInfo.Type.PHYSICAL, p)
 	d.is_melee = true
 	d.direction = dir
@@ -287,7 +287,7 @@ func _hit(p, e, dmg: float, stagger: float, kb_m: float, dir: Vector2, heavy: bo
 
 
 func _executable(e) -> bool:
-	if not e.alive or e.data.boss or e.is_elite:
+	if not e.alive or e.data.boss or e.is_elite or e.frozen_t > 0.0:   # frozen: shattered instead
 		return false
 	if e.data.mass >= HEAVY_MASS and e.hp / e.max_hp > HEAVY_EXEC_HP:
 		return false

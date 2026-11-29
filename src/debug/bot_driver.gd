@@ -112,6 +112,8 @@ func _process(dt: float) -> void:
 		_log()
 		print("[bot] FINAL ", stats)
 		print("[bot] sword ", Game.player.blade.stats)
+		if Frost.stats["freeze"] + Frost.stats["slam"] + Frost.stats["vent_hits"] > 0:
+			print("[bot] frost ", Frost.stats)
 		get_tree().quit()
 
 
@@ -243,6 +245,21 @@ func _avoid_geysers(p, s: Dictionary) -> void:
 		return
 	if mv != Vector2.ZERO and SoulGeyser.danger_at(get_tree(), p.gpos + mv * Iso.m(1.2), p.radius):
 		s["move"] = Vector2.ZERO   # wait at the bridge end for it to pass
+		return
+	# Cocytus's wailing vents: the same, by their red ring (dash out if it is about to breathe)
+	var vent := FrostVent.danger_at(get_tree(), p.gpos, p.radius + Iso.m(0.3))
+	if vent:
+		var away: Vector2 = (p.gpos - vent.at_g).normalized()
+		if away == Vector2.ZERO:
+			away = Vector2.RIGHT
+		s["move"] = (mv * 0.6 + away).normalized() if mv.dot(away) > -0.2 else away
+		if not no_dodge and p.dash_charges > 0 and _dash_t <= 0.0 and vent._phase == 1 and vent._k > 0.55:
+			s["dash"] = true
+			s["move"] = away
+			_dash_t = 0.6
+		return
+	if mv != Vector2.ZERO and FrostVent.danger_at(get_tree(), p.gpos + mv * Iso.m(1.2), p.radius):
+		s["move"] = Vector2.ZERO
 
 
 func _pick_target(p):
@@ -254,6 +271,8 @@ func _pick_target(p):
 		var d: float = e.gpos.distance_to(p.gpos)
 		if e.is_elite:
 			d *= 0.8
+		if e.frozen_t > 0.0:
+			d *= 0.5   # a frozen one is a free kill: go and shatter it
 		if e.data.id == &"bloater" and d < Iso.m(7.0):
 			d *= 0.5
 		if d < best_d and Game.dungeon.has_los(p.gpos, e.gpos):

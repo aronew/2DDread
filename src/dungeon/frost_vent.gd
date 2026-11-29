@@ -1,0 +1,232 @@
+class_name FrostVent
+extends Node2D
+## A wailing vent (Cocytus): a carved mask set flush in the floor, the open mouth of one of
+## the traitors frozen under the ice. On a shared clock (like SoulGeyser, the layout's
+## FROST_VENTS with per-vent offsets) it draws breath and wails: for WARN seconds a red ring
+## marks the floor around it, frost is sucked into the mouth and the wail rises; then it
+## breathes out a freezing burst. Everything in the ring is chilled once per burst: enemies
+## take CHILL_ENEMY (a regular freezes solid, see Frost; an elite needs two), the player a
+## short slow and a frost tint (Player.apply_chill; never a freeze). The burst also pushes
+## outward, so on black ice the frozen go sliding. Lure them in, then shatter them.
+## Dormant in paint guides. The bot steps out of and waits outside warning rings (danger_at).
+
+const IDLE := 3.0
+const WARN := 1.1
+const BURST := 0.55
+const RADIUS_M := 2.3
+const MASK_M := 0.8              # the carved mask's radius
+const DAMAGE := 9.0              # to the player (scaled by depth)
+const PLAYER_CHILL := 0.85
+const CHILL_ENEMY := 110.0       # a regular freezes, an elite fills ~60%
+const ENEMY_DAMAGE := 12.0
+const PUSH_M := 3.0
+const COLD := Color(0.62, 0.86, 1.0)
+
+var at_g := Vector2.ZERO
+var radius := 0.0
+var offset := 0.0
+var _t := 0.0
+var _phase := 0               # 0 idle, 1 warn, 2 burst
+var _k := 0.0                 # how far into the phase (0..1)
+var _hit := {}
+var _wisp := 0.0
+var _plume: Plume
+
+
+static func cycle() -> float:
+	return IDLE + WARN + BURST
+
+
+## def: {"at": [i, j], "offset": cycles}
+func setup(def: Dictionary) -> void:
+	var a: Array = def["at"]
+	at_g = Iso.cell_center(Vector2i(int(a[0]), int(a[1])))
+	position = Iso.to_screen(at_g)
+	radius = Iso.m(RADIUS_M)
+	offset = float(def.get("offset", 0.0)) * cycle()
+	add_to_group("frost_vents")
+	_plume = Plume.new()
+	_plume.material = VFX.add_mat
+	_plume.z_as_relative = false
+	_plume.z_index = 1                    # a standing plume of breath, over the actors' feet
+	add_child(_plume)
+	queue_redraw()
+
+
+func _state(t: float) -> Vector2:
+	var u := fposmod(t + offset, cycle())
+	if u < IDLE:
+		return Vector2(0, u / IDLE)
+	if u < IDLE + WARN:
+		return Vector2(1, (u - IDLE) / WARN)
+	return Vector2(2, (u - IDLE - WARN) / BURST)
+
+
+## A vent warning or bursting over this ground point (the bot steers by it).
+static func danger_at(tree: SceneTree, g: Vector2, margin := 0.0) -> FrostVent:
+	for n in tree.get_nodes_in_group("frost_vents"):
+		var v := n as FrostVent
+		if v and v._phase != 0 and g.distance_to(v.at_g) < v.radius + margin:
+			return v
+	return null
+
+
+## Seconds until the next burst starts (0 while bursting).
+func time_to_burst() -> float:
+	var u := fposmod(_t + offset, cycle())
+	return maxf(0.0, IDLE + WARN - u)
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	var st := _state(_t)
+	var ph := int(st.x)
+	if ph != _phase:
+		_enter(ph)
+	if ph != 0 or _phase != 0:
+		queue_redraw()   # the mask's glow only changes while it warns and bursts
+	_phase = ph
+	_k = st.y
+	match ph:
+		0:
+			_wisp -= dt
+			if _wisp <= 0.0:
+				_wisp = randf_range(0.6, 1.4)
+				VFX.emit("puff", Iso.lift(at_g, 0.1), -PI / 2, Color(0.75, 0.88, 1.0, 0.3), 0.2)
+			_plume.set_shape(0.0, 0.0)
+		1:
+			# drawing breath: frost streams in from the ring's edge toward the mouth
+			_wisp -= dt
+			if _wisp <= 0.0:
+				_wisp = 0.07
+				var a := randf() * TAU
+				var p := at_g + Vector2.from_angle(a) * radius * randf_range(0.7, 1.0)
+				VFX.emit("puff", Iso.lift(p, 0.15), Iso.to_screen(at_g - p).angle(), Color(0.8, 0.92, 1.0, 0.4), 0.15)
+			_plume.set_shape(0.35 * _k, 0.5 * _k)
+		2:
+			var rise := minf(1.0, _k * 4.0)
+			var fall := 1.0 - smoothstep(0.55, 1.0, _k)
+			_plume.set_shape(2.8 * rise, fall)
+			_freeze_all()
+
+
+func _enter(ph: int) -> void:
+	if ph == 1:
+		VFX.telegraph_circle(at_g, radius, WARN)
+		Audio.play("vent_wail", at_g)
+	elif ph == 2:
+		_hit.clear()
+		var mouth := Iso.lift(at_g, 0.1)
+		VFX.light_flash(Iso.lift(at_g, 1.2), COLD, 2.4, 5.5, BURST + 0.25, 110.0)
+		VFX.flash_layer(VFX.T.glow, mouth, 0.0, Color(0.9, 1.4, 2.0, 0.9), Vector2(0.6, 0.3), Vector2(3.2, 1.6), 0.3)
+		VFX.ring(at_g, radius, COLD * 1.5, 0.35, 0.15)
+		VFX.ring(at_g, radius * 0.6, Color(1.2, 1.5, 1.8), 0.25, 0.1)
+		VFX.emit("smoke", Iso.lift(at_g, 0.3), -PI / 2, Color(0.78, 0.9, 1.0, 0.55), 1.0)
+		VFX.spikes(Iso.lift(at_g, 0.3), -PI / 2, 0.8, 7, 120.0, Color(1.4, 1.9, 2.4, 0.85), 0.12)
+		for k in 8:
+			# the breath rolls out along the floor to the ring's edge
+			var a := TAU * k / 8.0 + randf() * 0.4
+			var p := at_g + Vector2.from_angle(a) * radius * 0.65
+			VFX.emit("puff", Iso.lift(p, 0.1), Iso.to_screen(Vector2.from_angle(a)).angle(), Color(0.85, 0.95, 1.0, 0.55), 0.5)
+		# rime left on the floor, fading over a few seconds
+		VFX.burst_sprite(VFX.T.blobs[randi() % VFX.T.blobs.size()], Iso.to_screen(at_g), Color(0.82, 0.93, 1.0, 0.38),
+			Vector2(radius * 2.0 / 128.0, radius * 2.0 * Iso.K / 128.0), Vector2(radius * 2.3 / 128.0, radius * 2.3 * Iso.K / 128.0),
+			3.0, false, 0.0, VFX.decals)
+		VFX.shake(0.1)
+		Audio.play("frost_burst", at_g)
+
+
+## Everyone in the ring is chilled once per burst (flyers too: it is a breath, not a floor).
+func _freeze_all() -> void:
+	if _k > 0.6:
+		return   # the breath has spent itself; what's left is the plume fading
+	var pl = Game.player
+	if pl and pl.alive and not _hit.has(pl.get_instance_id()):
+		if pl.gpos.distance_to(at_g) < radius + pl.radius:
+			_hit[pl.get_instance_id()] = true
+			if not pl.invulnerable():
+				Frost.stats["player_chilled"] += 1
+				pl.apply_chill(PLAYER_CHILL)
+				var d := DamageInfo.make(DAMAGE * Game.depth_dmg_mult(), DamageInfo.Type.FROST, self)
+				d.direction = (pl.gpos - at_g).normalized()
+				d.knockback = Iso.m(2.0)
+				pl.take_damage(d)
+	for e in Game.grid.query(at_g, radius):
+		if _hit.has(e.get_instance_id()):
+			continue
+		_hit[e.get_instance_id()] = true
+		Frost.stats["vent_hits"] += 1
+		Frost.add_chill(e, CHILL_ENEMY)
+		var d := DamageInfo.make(ENEMY_DAMAGE, DamageInfo.Type.FROST, self)
+		d.direction = (e.gpos - at_g).normalized() if e.gpos.distance_to(at_g) > 1.0 else Vector2.from_angle(randf() * TAU)
+		d.knockback = Iso.m(PUSH_M) * maxf(0.3, e.data.mass)   # the same shove for any weight
+		d.stagger = 25.0
+		e.take_damage(d)
+
+
+## The mask in the floor: a dark stone disc with a frosted rim, frost crystals around it and
+## a wailing face whose eyes and open mouth glow cold, brighter as it draws breath.
+func _draw() -> void:
+	var r := Iso.m(MASK_M)
+	var glow := 0.25
+	if _phase == 1:
+		glow = 0.25 + 0.75 * _k
+	elif _phase == 2:
+		glow = 1.0 - 0.6 * _k
+	# frost crystals radiating from the rim
+	for k in 10:
+		var a := TAU * k / 10.0 + 0.2
+		var d := Vector2(cos(a), sin(a) * Iso.K)
+		var p0 := d * r * 0.95
+		var p1 := d * r * (1.35 + 0.2 * float(k % 3))
+		var side := Vector2(-d.y, d.x) * 5.0
+		draw_colored_polygon(PackedVector2Array([p0 + side, p1, p0 - side]), Color(0.7, 0.88, 1.0, 0.55))
+	_ellipse(r * 1.06, Color(0.02, 0.04, 0.06, 0.95))                 # ink
+	_ellipse(r, Color(0.66, 0.8, 0.9, 1.0))                           # frosted rim
+	_ellipse(r * 0.84, Color(0.1, 0.14, 0.19, 1.0))                   # the dark mask
+	# the face: brows, eye slits and the open, wailing mouth (it glows cold)
+	var ec := Color(0.5, 0.85, 1.0) * (0.6 + 1.6 * glow)
+	ec.a = 1.0
+	for sx in [-1.0, 1.0]:
+		var e := Vector2(sx * r * 0.34, -r * Iso.K * 0.32)
+		draw_colored_polygon(PackedVector2Array([e + Vector2(-sx * 12, -3), e + Vector2(sx * 12, 4), e + Vector2(sx * 9, 7), e + Vector2(-sx * 12, 2)]), ec)
+		draw_line(e + Vector2(-sx * 15, -9), e + Vector2(sx * 14, -1), Color(0.55, 0.68, 0.78), 3.0)
+	var mouth := Vector2(0, r * Iso.K * 0.28)
+	_ellipse(r * 0.3, Color(0.02, 0.03, 0.05, 1.0), mouth, 1.5)
+	_ellipse(r * 0.22, ec, mouth, 1.5)
+	if glow > 0.3:
+		var g: Texture2D = VFX.T.glow
+		var sz := Vector2(r * 1.6, r * 1.0) * (0.6 + glow * 0.6)
+		draw_texture_rect(g, Rect2(mouth - sz * 0.5, sz), false, Color(0.5, 0.85, 1.4, 0.45 * glow))
+
+
+func _ellipse(r: float, c: Color, at := Vector2.ZERO, ky := 1.0) -> void:
+	var pts := PackedVector2Array()
+	for k in 24:
+		var a := TAU * k / 24.0
+		pts.append(at + Vector2(cos(a) * r, sin(a) * r * Iso.K * ky))
+	draw_colored_polygon(pts, c)
+
+
+## The breath: a soft pillar of cold light and mist over the mask while it bursts.
+class Plume extends Node2D:
+	var height := 0.0
+	var alpha := 0.0
+
+	func set_shape(h_m: float, a: float) -> void:
+		if absf(h_m - height) < 0.01 and absf(a - alpha) < 0.01:
+			return
+		height = h_m
+		alpha = a
+		queue_redraw()
+
+	func _draw() -> void:
+		if height <= 0.01 or alpha <= 0.01:
+			return
+		var w := Iso.m(1.5)
+		var h := height * Iso.HPX_PER_M
+		var g: Texture2D = VFX.T.glow
+		var c := FrostVent.COLD
+		draw_texture_rect(g, Rect2(-w * 1.4, -w * 0.5, w * 2.8, w), false, c * Color(1.3, 1.4, 1.6, 0.7 * alpha))
+		draw_texture_rect(g, Rect2(-w * 0.7, -h * 1.05, w * 1.4, h * 1.15), false, c * Color(1.2, 1.35, 1.6, 0.55 * alpha))
+		draw_texture_rect(g, Rect2(-w * 0.28, -h * 0.95, w * 0.56, h * 0.95), false, Color(1.5, 1.8, 2.1, 0.55 * alpha))

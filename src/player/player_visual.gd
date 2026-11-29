@@ -360,5 +360,18 @@ func set_flash(v: float, color := Color(1, 1, 1)) -> void:
 	mat.set_shader_parameter("flash_color", color)
 
 
+var _tint_a := -1.0
+
+
+## A status tint over the whole figure (the frost of a vent's chill); only pushed on change.
+func set_tint(amount: float, color := Color(1, 1, 1)) -> void:
+	amount = snappedf(amount, 0.02)
+	if amount == _tint_a:
+		return
+	_tint_a = amount
+	mat.set_shader_parameter("tint_amount", amount)
+	mat.set_shader_parameter("tint", color)
+
+
 func sprites() -> Array:
 	return [legs, torso]
