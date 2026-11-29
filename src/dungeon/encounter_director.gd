@@ -13,6 +13,7 @@ class Room:
 	var beats: Array = []
 	var reward := ""
 	var exit := false
+	var optional := false   # a side branch: the path guide doesn't lead there
 	var state := "idle"     # idle | active | cleared
 	var beat_i := 0
 	var delay_t := 0.0
@@ -59,6 +60,7 @@ func setup(defs: Array, dungeon_: Dungeon, world_) -> void:
 		r.beats = d["beats"]
 		r.reward = d.get("reward", "")
 		r.exit = d.get("exit", false)
+		r.optional = d.get("optional", false)
 		var grown := r.rect.grow(1)
 		for c in dungeon.door_cells:
 			if grown.has_point(c) and not r.rect.has_point(c):
@@ -71,6 +73,30 @@ func setup(defs: Array, dungeon_: Dungeon, world_) -> void:
 				p.chest_quality = "epic"
 		rooms.append(r)
 	checkpoint = Iso.cell_center(dungeon.start_cell)
+
+
+## Where the path guide leads: the first room in layout order that isn't cleared and isn't
+## a side branch, then the exit portal once it opens. null when there is nowhere to go.
+func next_goal() -> Dictionary:
+	for r in rooms:
+		if r.state != "cleared" and not r.optional:
+			var c := Vector2i(r.rect.get_center())
+			if not dungeon.is_floor(c) or dungeon.walk_blocked(c):
+				c = _near_floor(c)
+			return {"cell": c, "name": r.title, "room": r}
+	if world.portal and world.portal.active:
+		return {"cell": dungeon.exit_cell, "name": "THE PORTAL", "room": null}
+	return {}
+
+
+func _near_floor(c: Vector2i) -> Vector2i:
+	for rad in range(1, 8):
+		for dy in range(-rad, rad + 1):
+			for dx in range(-rad, rad + 1):
+				var n := c + Vector2i(dx, dy)
+				if dungeon.is_floor(n) and not dungeon.walk_blocked(n):
+					return n
+	return c
 
 
 func room_at(c: Vector2i) -> Room:
