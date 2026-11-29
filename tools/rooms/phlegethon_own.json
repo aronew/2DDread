@@ -1,0 +1,47 @@
+{
+ "ashfall": {
+  "painting": "/tmp/claude-0/a43/fit/ashfall.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_ashfall_guide.json",
+  "own": "50,0,70,15"
+ },
+ "ossuary": {
+  "painting": "/tmp/claude-0/a43/fit/ossuary.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_ossuary_guide.json",
+  "own": "44,13,70,33"
+ },
+ "crossroads_west": {
+  "painting": "/tmp/claude-0/a43/fit/crossroads_west.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_crossroads_west_guide.json",
+  "own": "44,30,67,46"
+ },
+ "crossroads_east": {
+  "painting": "/tmp/claude-0/a43/fit/crossroads_east.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_crossroads_east_guide.json",
+  "own": "68,35,84,46 63,39,67,45"
+ },
+ "gauntlet_court": {
+  "painting": "/tmp/claude-0/a43/fit/gauntlet_court.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_gauntlet_court_guide.json",
+  "own": "28,10,51,28"
+ },
+ "gauntlet_hall": {
+  "painting": "/tmp/claude-0/a43/fit/gauntlet_hall.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_gauntlet_hall_guide.json",
+  "own": "28,26,43,51"
+ },
+ "vault": {
+  "painting": "/tmp/claude-0/a43/fit/vault.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_vault_guide.json",
+  "own": "28,48,45,66"
+ },
+ "forgegate": {
+  "painting": "/tmp/claude-0/a43/fit/forgegate.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_forgegate_guide.json",
+  "own": "14,30,33,45"
+ },
+ "throne": {
+  "painting": "/tmp/claude-0/a43/fit/throne.png",
+  "guide": "/home/user/2DDread/docs/paint_guides/phl_throne_guide.json",
+  "own": "0,26,18,48"
+ }
+}

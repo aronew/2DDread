@@ -72,14 +72,38 @@ clipped to the islands it owns with `tools/rooms/rect_clip.py` (cell rectangles;
 keep their height; neighbouring paintings overlap across causeways), imported with
 `holes=src/dungeon/layout_phlegethon.gd` so the dark painted sinkholes show the lava, and
 the map's props, columns and sinkholes were moved onto the painted ones (read off
-`tools/rooms/grid_overlay.py`, which draws the cell grid over a painting). The crossroads'
+`tools/rooms/grid_overlay.py`, which draws the cell grid over a painting). **Repainted with
+painted lava (2026-11-29, the owner disliked the generated lava sea):** the nine paintings now
+paint the lava too and are the shore's look; the code lava (`LavaShore.sea`) only shows where
+no painting reaches, and `LavaShore` skips its cliffs under paintings. SOL shifted/rescaled
+several frames: `tools/rooms/fit_paint.py` fits each onto its guide (scale + offset maximising
+the stone mask's IoU; the crossroads east wing was used unfitted). Overlapping paintings that
+paint everything are shared by `tools/rooms/own_clip.py LAYOUT tools/rooms/phlegethon_own.json
+OUT tools/rooms/phlegethon_carve.json` (each island to its own painting, each lava cell to the
+painting owning the nearest island; tall things keep their height; feathered seams), then
+imported (`import_room_paint.py` keeps a painting's own alpha). `tools/rooms/lava_mismatch.py
+LAYOUT [--fix CARVE]` lists walkable cells painted as lava: `--fix` turns rim cells into lava
+while every cell stays reachable and writes the causeway cells the paintings left out to the
+carve list (no painting keeps them, so kit stone shows). Props, columns and sinkholes were
+re-read off the grid for the repaint. **Black rock where the paint left a gap (2026-11-29, the
+owner's call: "just add black floor to have it connect"):** `tools/rooms/rock_patches.py LAYOUT`
+finds walkable floor cells the paintings show as lava (big lava regions only: an opening of
+the lava mask drops gold plates and brazier flames; later paintings sampled first, as the
+game draws them on top) and writes `LayoutPhlegethon.ROCK`; `RockPatches`
+(`src/dungeon/rock_patches.gd`) lays ragged slabs of black
+basalt over them (z -13, above the paintings) with cracks, a hot seam and a short face where
+they meet lava. Rerun it after any repaint or map change. `own_clip.py` also hands every
+lava cell left unclaimed to any painting covering it, so the game's own lava never shows
+through as a square, and the unpainted kit floor is tinted near-black. The crossroads'
 east painting left out the centre island and moved the causeway two rows south, so the map
 follows it there. `tools/rooms/paint_coverage.py LAYOUT` lists walkable cells no painting
 covers: only the ossuary-court causeway is left (SOL painted it off the map's line), drawn
 in kit tiles tinted to dark ash (`Dungeon.floor_tint`). How it differs from the
 temple: no `ENCLOSE` walls and no soul-fire pits; every void is the **lava sea**
-(`lava_sea.gdshader` on the background layer, anchored to the ground plane; black in paint
-guides), `LavaShore` (`src/dungeon/lava_shore.gd`) draws ragged basalt cliffs glowing
+(`lava_sea.gdshader` on a big quad in the world under the islands, `LavaShore.sea`, z -25,
+so it can't slide against the islands when the camera leads or shakes; the owner found the
+first, screen-space version "moves weird", 2026-11-28; it now drifts slowly one way like a
+river, orange with dark red currents, after their mockup; hidden in paint guides), `LavaShore` (`src/dungeon/lava_shore.gd`) draws ragged basalt cliffs glowing
 orange where the floor drops into it, a hot seam on every shore, warm lights and embers,
 lone spaces inside a room are sinkholes onto the lava, causeways are plain floor with
 cliffs on both sides, `Dungeon.fly_margin` (3) keeps flyers within reach of the shore, and
@@ -90,6 +114,13 @@ temple's portal (`Meta.shores`), and the ferry lists it. Nine paint guides
 (`docs/paint_guides/phl_*`), prompt in the paint guide README: SOL paints the lava pure
 black so the game's moving lava shows. The bot clears the whole shore (about 5 minutes at
 level 1).
+
+**Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
+between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
+BFS over walkable cells) leads toward `EncounterDirector.next_goal()`: the first room in
+layout order that isn't cleared, skipping side branches marked `"optional": true` in
+`ROOMS` (the Phlegethon's crossroads and vault), then the open exit portal; the HUD says
+"NEXT ◆ ROOM NAME" under the controls line. Gold, never red. On every shore, not the hub.
 
 **The story so far (owner approved 2026-11-28):** the gunslinger sold his soul for the
 blessed Hellfire revolvers, then walked into the underworld, guns drawn, to take it back.
@@ -414,10 +445,16 @@ All of this is playable, and a bot plays the whole route without errors:
 - **Presentation:**
   - Pooled VFX: particles, lights, decals, telegraphs.
   - **Combat feel (2026-11-28, the owner asked for exaggerated, epic, satisfying combat):**
-    - Muzzle flashes are layered and big (`VFX.muzzle`, `MUZZLE_BOOST`): a fire cone, a hot
-      inner tongue, a white-hot cross flare (`T.star`), a bloom and a burst of light. They use
-      pooled, animated flash layers (`VFX.flash_layer`, 48 sprites), never new nodes per shot.
-      Rapid-fire guns get less light so the floor doesn't glow constantly.
+    - Muzzle flashes are big (`VFX.muzzle`, `MUZZLE_BOOST`) and, since 2026-11-29, built on
+      Claude of Duty's rules for a flash (github.com/mshumer/claude-of-duty `src/fx/muzzle.js`,
+      MIT; the owner asked): no radial stars (the "cartoon sticker"); 3-5 one-sided tongues of
+      gas (`TexGen.flash_lobe`, 4 noise variants in `T.lobes`, a port of their FLASH_LOBE
+      painter) leave the crown at uneven angles, one choked short and one long, re-rolled
+      every shot; a small lumpy core (`T.flash_core`) and a white-hot heart are the only white;
+      the gas is the gun's own colour, dim enough that bloom keeps the hue; a short forward
+      jet, powder sparks in a forward cone, smoke after. 2-4 frames. Pooled flash layers
+      (`VFX.flash_layer`), never new nodes per shot. Rapid-fire guns get less light.
+      `--muzzle-test=S` fires one flash per gun at S s and freezes time, to look at them.
     - Bullets and pellets draw a tapering ribbon of light along their path
       (`ProjectileSystem.TRAIL_LEN`, `_ribbon`); a spent bullet's trail lingers for
       `AFTERGLOW_T`. The rail beam is thicker and lasts 0.45 s; lightning has a soft halo
@@ -441,6 +478,13 @@ All of this is playable, and a bot plays the whole route without errors:
     as an upright black-and-purple vortex on a rune circle (y-sorted with walls and actors,
     so it stands in front of the back wall). `--open-exit` opens it at once, to look at it.
   - Hit-stop, trauma shake, HDR glow, post FX.
+  - **Colour grade (2026-11-29):** the full post shader runs the frame through a 33³ lookup
+    table computed in code (`GradeLut`, `src/vfx/grade_lut.gd`, a port of Claude of Duty's
+    procedural grade `src/render/lut.js`: ASC-CDL, split tone, saturation, film-shoulder
+    highlight desaturation, a contrast S-curve on mid grey). One preset per place (`temple`:
+    cool teal shadows and gold highlights; `phlegethon`: ember highlights, plum shadows;
+    `hub`: violet dusk), set by `World._apply_grade()`; `--grade=none` turns it off to
+    compare. Full post only (Medium/High).
   - Normal-mapped dynamic 2D lights.
   - Green soul-fire abyss shader.
   - Procedural SFX and layered music.
