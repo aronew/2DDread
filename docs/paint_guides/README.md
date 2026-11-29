@@ -495,6 +495,42 @@ top left (`clip_paint.py ... "80,-100 80,100 -200,100 -200,-100"`), import with
 `shades_01_guide.json` as `shades_01`, and add `"res://assets/rooms/shades_01"` to
 `LayoutTemple.PAINTS`.
 
+## Prompt for SOL: Phlegethon gap fixes (phl_fix_a .. phl_fix_f)
+
+Ten floor cells of the Phlegethon are walkable in the game but painted as lava, so the game
+lays black basalt slabs over them (`RockPatches`, `LayoutPhlegethon.ROCK`). These six frames
+are for painting real stone there instead. Each area has three files:
+
+- `phl_fix_X_painted_now.png`: the game as it looks now (the existing paintings), with the
+  gap cells **outlined in red**. Attach it as the image to edit (inpaint).
+- `phl_fix_X_lines.png`: the line art of the same frame (same camera).
+- `phl_fix_X_guide.png` / `.json`: the plain kit render and its camera, for the import.
+
+| Area | `--look` | Gap cells (i,j) | Where |
+|---|---|---|---|
+| a | 47.5,22.5 | 47,22 | ossuary, the causeway's west end |
+| b | 32.5,26 | 30,24; 34,27 | crossroads, two causeway joints |
+| c | 13.5,31.5 | 13,31 | gauntlet court, the east lip |
+| d | 60.5,34.5 | 60,34 | crossroads east wing, a corner |
+| e | 62,41 | 62,40; 61,41; 62,41 | forge gate, beside the brazier |
+| f | 35,49.5 | 34,47; 35,51 | gauntlet colonnade, two causeway steps |
+
+All at `--zoom=0.9`, 1536x1024.
+
+Prompt (attach `phl_fix_X_painted_now.png` + `phl_fix_X_lines.png`):
+
+> Edit this image. Keep everything exactly as it is (same camera, same framing, same lava,
+> rocks, props and style) except inside the red outlines. Inside each red diamond, paint
+> ashen purple basalt floor slabs that continue the stone next to it, so the island or
+> causeway reads as one unbroken walkway, with the same black ink lines, cel shading and
+> glowing orange edge where the new stone meets lava. Remove the red outlines. Return a PNG
+> at the same size.
+
+Import: clip each result to its gap cells (`tools/rooms/clip_paint.py`, keeping only the
+cells), import with the matching `phl_fix_X_guide.json`, add it to the end of
+`LayoutPhlegethon.PAINTS`, drop the cells from `ROCK` (or rerun
+`tools/rooms/rock_patches.py`).
+
 ## Importing a painting
 
 ```bash

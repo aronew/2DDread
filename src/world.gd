@@ -579,6 +579,16 @@ func _parse_args() -> void:
 		# look at the death animation; with --look it plays in an empty room)
 		get_tree().create_timer(float(opts["die-at"])).timeout.connect(func():
 			player.dev_kill(-player.aim_dir))
+	if opts.has("clean"):
+		# dev: a still of the room as painted (paintings on), with no HUD, player or path
+		# guide, and the black rock patches hidden: the reference for a painting fix
+		hud.visible = false
+		player.visible = false
+		for n in ["PathGuide", "RockPatches"]:
+			var nd := level_root.get_node_or_null(n)
+			if nd:
+				nd.visible = false
+		set_meta("paint_guide", true)   # BotDriver writes the camera next to each shot
 	if opts.has("paint-guide"):
 		# dev: a clean frame of the room for an image generator to paint over (no HUD,
 		# no player), plus where the camera was, so the painting can be laid back on
