@@ -69,6 +69,10 @@ static func apply(paths: Array, d: Dungeon) -> Array:
 		# already black (the wall face is painted above its base)
 		var at: Vector2 = d.block_nodes[c].position
 		var pool: Array = with_walls if d.auto_walls.has(c) else out
+		if d.paint_only_walls and d.near_walls.has(c):
+			d.block_nodes[c].visible = false
+			painted[c] = true
+			continue
 		var rp := _pick(pool, at - Vector2(0, Iso.h(1.0)))
 		if rp == null:
 			rp = _pick(pool, at)
@@ -80,7 +84,11 @@ static func apply(paths: Array, d: Dungeon) -> Array:
 				backfill_tries += 1
 				rp._backfill(c, d)
 		elif d.block.get(c, 0) == Dungeon.Block.WALL:
-			_tint_kit(d.block_nodes[c], kit_tint)
+			if d.paint_only_walls:
+				d.block_nodes[c].visible = false
+				painted[c] = true
+			else:
+				_tint_kit(d.block_nodes[c], kit_tint)
 	if not painted.is_empty():
 		d.set_painted_cells(painted)
 	for pr in d.props:

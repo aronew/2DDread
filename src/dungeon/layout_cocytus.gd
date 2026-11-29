@@ -17,8 +17,18 @@ extends RefCounted
 ## after the four rounds of Cocytus.
 
 const ENCLOSE := true
-## Room paintings (guides: docs/paint_guides/cocytus_*).
-const PAINTS := []
+## Room paintings (guides: docs/paint_guides/cocytus_*), each clipped to the cells its room
+## owns by tools/rooms/room_clip.py (spec: tools/rooms/cocytus_own.json). Listed back to
+## front (by the guide centre's i + j), so a room's painted back wall draws over the floor
+## of the room behind it.
+const PAINTS := [
+	"res://assets/rooms/cocytus_10_judecca", "res://assets/rooms/cocytus_06_caina",
+	"res://assets/rooms/cocytus_07_antenora", "res://assets/rooms/cocytus_01_rime",
+	"res://assets/rooms/cocytus_09_hoard", "res://assets/rooms/cocytus_06b_crossing",
+	"res://assets/rooms/cocytus_02_wailing", "res://assets/rooms/cocytus_08_ptolomea",
+	"res://assets/rooms/cocytus_03_crypt", "res://assets/rooms/cocytus_04_traitors",
+	"res://assets/rooms/cocytus_05_lake",
+]
 
 const MAP := [
 	"",

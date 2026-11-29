@@ -47,6 +47,10 @@ var floor_tint := Color.WHITE   # tint_kit: kept here because the floor is rebui
 var auto_walls := {}      # Vector2i -> true: walls added by _enclose_floor (not in the layout)
 var pit_cells := {}       # Vector2i -> true: soul-fire pits (enclosed void), when enclosed
 var near_walls := {}      # Vector2i -> true: camera-side walls; they fade out near the player
+## set by World from the layout (Cocytus): the paintings are the only wall art. Walls no
+## painting covers and camera-side walls are not drawn at all (they still block): the rooms'
+## near edges are painted as a lip dropping into the dark, as in Hades.
+var paint_only_walls := false
 var start_cell := Vector2i.ZERO
 var exit_cell := Vector2i(-1, -1)
 var flow := {}

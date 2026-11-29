@@ -170,6 +170,7 @@ func build_level() -> void:
 	Game.enemies.clear()
 	var layout := _layout()
 	dungeon.enclose = layout.get("enclose", false)
+	dungeon.paint_only_walls = layout.get("paint_only_walls", false)
 	_lava = layout.get("lava", false)
 	dungeon.fly_margin = 3 if _lava else 0
 	dungeon.build(layout["map"], entities, decals)
@@ -264,7 +265,7 @@ func _layout() -> Dictionary:
 	if level_kind == "phlegethon":
 		return {"map": LayoutPhlegethon.MAP, "rooms": LayoutPhlegethon.ROOMS, "paints": LayoutPhlegethon.PAINTS, "lava": true, "rock": LayoutPhlegethon.ROCK}
 	if level_kind == "cocytus":
-		return {"map": LayoutCocytus.MAP, "rooms": LayoutCocytus.ROOMS, "paints": LayoutCocytus.PAINTS, "enclose": LayoutCocytus.ENCLOSE, "tint": true}
+		return {"map": LayoutCocytus.MAP, "rooms": LayoutCocytus.ROOMS, "paints": LayoutCocytus.PAINTS, "enclose": LayoutCocytus.ENCLOSE, "tint": true, "paint_only_walls": true}
 	if level_kind == "test":
 		return {"map": LayoutTest.MAP, "rooms": LayoutTest.ROOMS}
 	var paints: Array = LayoutTemple.PAINTS_V3 if OS.get_cmdline_user_args().has("--paint-set=v3") else LayoutTemple.PAINTS

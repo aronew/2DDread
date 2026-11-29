@@ -115,22 +115,37 @@ temple's portal (`Meta.shores`), and the ferry lists it. Nine paint guides
 black so the game's moving lava shows. The bot clears the whole shore (about 5 minutes at
 level 1).
 
-**The third shore, THE BRAZEN FORGE (2026-11-29, `src/dungeon/layout_forge.gd`,
-`--level=forge`, working title and theme: the forge of mockup 02 until the owner says
-otherwise):** from the owner's ten-room grid sketch (`docs/concept/layout_sketch_forge.jpg`),
-built **floor-first** (the owner's proposal): the map is only the floor, read off the
-sketch by `tools/rooms/sketch_floor.py` (one sketch square = one cell, sketch x = map i, y =
-j; doorways added from the sketch's door lines), `ENCLOSE` puts collision walls on every
-open edge, and the void cells that would have become soul-fire pits between rooms are `P`
-walls. Paint guides show only the floor (`--floor-guide` hides walls, fog and motes and lights
-the floor plainly; `tools/rooms/floor_lines.py GUIDE_JSON LAYOUT OUT [GUIDE_PNG]` draws the
-floor outline as line art and blacks out non-floor in the guide); SOL paints the walls and
-props, and solid things it paints on the floor become column/prop cells afterwards. Eleven
-guides (`docs/paint_guides/forge_*`, one per room plus the central crossing), prompt in the
-paint guide README. Rooms 1-10 in the sketch's order; 9 is an optional dead end; 10 holds
-the exit portal (its keeper is to come). Tier 4, unlocked by the Phlegethon's portal; Ashen
-roster plus temple enemies; `GradeLut` preset `forge`; the unpainted kit is tinted bronze.
-The bot clears it (about 7.5 minutes).
+**The third shore, COCYTUS (2026-11-29, `src/dungeon/layout_cocytus.gd`, `--level=cocytus`,
+first planned as a forge and re-themed):** the frozen river of wailing, Dante's ninth circle,
+where traitors are locked in black ice; its keeper (to come) holds the next piece of the
+contract. Ice blue, cyan, deep indigo, black basalt and silver with a touch of gold: nothing
+like the jade temple or the lava Phlegethon. From the owner's ten-room grid sketch
+(`docs/concept/layout_sketch_forge.jpg`), built **floor-first** (the owner's proposal): the
+map is only the floor, read off the sketch by `tools/rooms/sketch_floor.py` (one sketch
+square = one cell, sketch x = map i, y = j; doorways added from the sketch's door lines),
+`ENCLOSE` puts collision walls on every open edge, and the void cells between rooms are `P`
+walls. Paint guides show only the floor (`--floor-guide`; `tools/rooms/floor_lines.py
+GUIDE_JSON LAYOUT OUT [GUIDE_PNG]` draws the outline as line art). Rooms (`ROOMS` ids): 1
+`rime` the Rime Gate, 2 `wailing` the Wailing Hall, 3 `crypt` the Ice Crypt, the central
+crossing, 4 `traitors` the Chained Traitors, 5 `lake` the Frozen Lake, 6 `caina`, 7
+`antenora`, 8 `ptolomea` (named after the rounds of Cocytus), 9 `hoard` the Silver Hoard
+(optional dead end), 10 `judecca` the Ice Throne (finale, exit portal). **Painted
+(2026-11-29) with an image generator** in one style (heavy ink, cel shading, frozen hooded
+mourners in the walls, cyan soulfire braziers, silver meander borders): eleven paintings
+(`docs/paint_guides/cocytus_*_painted.webp`, guides `cocytus_*_guide/lines.png`, prompt in
+the paint guide README), each painting its own walls. Rooms whose guide shows pieces of
+the neighbours came back merged, so they were repainted from room-only guides
+(`tools/rooms/room_lines.py`, `cocytus_*_room_lines.png`). Each was fitted onto its outline
+by its painted silver border (`tools/rooms/fit_border.py`, or `fit_floor.py`; check with
+`overlay_lines.py`), then shared by `tools/rooms/room_clip.py LAYOUT tools/rooms/cocytus_own.json
+OUT 1.3333` (every floor cell to its room's painting, walls to the room in front of them,
+painted walls keep their height but never rise over another room's floor higher than the
+game's wall; output at 2048 px with a scaled camera) and imported with `walls`. `PAINTS`
+are listed back to front. The layout sets `paint_only_walls`: walls no painting covers and
+camera-side walls are not drawn at all (they still block), so near edges are the painted
+lip dropping into the dark, as in Hades. Tier 4, unlocked by the Phlegethon's portal;
+`GradeLut` preset `cocytus` (icy teal shadows, silver highlights, gentle contrast); the
+unpainted kit is tinted cold blue. The bot clears it (about 7.5 minutes).
 
 **Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
 between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
