@@ -393,6 +393,8 @@ func _update_visual(dt: float) -> void:
 		body.region_rect = _sheet_move.region(d, f)
 	glow.region_rect = body.region_rect
 	_flash = maxf(0.0, _flash - dt * 9.0)
+	if frozen_t > 0.0:
+		_flash = minf(_flash, 0.2)   # in the ice: hits only glint, the body stays readable
 	if _hit_punch > 0.0:
 		# squash on the hit, spring back: hits land with weight
 		_hit_punch = maxf(0.0, _hit_punch - dt * 7.0)
@@ -412,11 +414,11 @@ func _update_visual(dt: float) -> void:
 		tint_a = 0.4
 		tint_c = Color(1.0, 0.5, 0.2)
 	if frozen_t > 0.0:
-		tint_a = 0.7
-		tint_c = Frost.ICE
+		tint_a = 0.6
+		tint_c = Frost.ICE_TINT
 	elif chill > 0.0 and chill / Frost.CHILL_MAX * 0.5 > tint_a:
-		tint_a = chill / Frost.CHILL_MAX * 0.5   # chilled: paling toward ice
-		tint_c = Frost.ICE
+		tint_a = chill / Frost.CHILL_MAX * 0.5   # chilled: cooling toward ice
+		tint_c = Frost.ICE_TINT
 	if state == S.WINDUP:
 		# (a boss is huge and its wind-ups are long: a lighter pulse, the red ground marker
 		# carries the warning)
@@ -543,7 +545,7 @@ func take_damage(info: DamageInfo) -> float:
 	elif weak:
 		col = Color(1.0, 0.85, 0.3)
 	if (amt >= 0.5 or info.crit) and not info.execute and not (info.tags.has("shatter") and hp - amt <= 0.0):   # executes say EXECUTED instead, shatters SHATTERED
-		VFX.damage_number(gpos, hit_height + 0.5 * data.visual_scale + (0.3 if is_elite else 0.0), amt, info.crit or weak, col)
+		VFX.damage_number(gpos, hit_height + 0.5 * data.visual_scale + (0.3 if is_elite else 0.0), amt, info.crit or weak, col, self)
 	if not info.is_dot and not deflect:
 		Audio.play("impact_flesh", gpos)
 	Events.enemy_damaged.emit(self, info, amt)
@@ -683,7 +685,9 @@ func die(info: DamageInfo) -> void:
 		# killed in the ice by something that couldn't shatter it: the block still breaks
 		Frost.thaw(self, true)
 		blood_color = Frost.ICE
-		VFX.emit("gibs", Iso.lift(gpos, hit_height), -PI / 2, Frost.ICE, 0.6)
+		Frost.shatter_fx(gpos, hit_height, info.direction, 4)
+		body.visible = false
+		glow.visible = false
 		Audio.play("ice_shatter", gpos, -6.0, 1.15)
 	state = S.DEAD
 	clear_telegraph()
@@ -697,12 +701,17 @@ func die(info: DamageInfo) -> void:
 	_death_spin = randf_range(2.5, 5.0) * (1.0 if randf() < 0.5 else -1.0) / sqrt(maxf(0.5, data.mass))
 	_hit_punch = 1.0
 	var core := Iso.lift(gpos, hit_height)
-	VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(3.2, 3.0, 2.6, 1.0), Vector2(0.4, 0.4) * size, Vector2(1.6, 1.6) * size, 0.14)
-	VFX.flash_layer(VFX.T.glow, core, 0.0, blood_color * Color(2.4, 2.4, 2.4, 0.9), Vector2(0.5, 0.5) * size, Vector2(2.2, 2.0) * size, 0.22)
-	VFX.ring(gpos, Iso.m(1.3) * size, blood_color.lerp(Color.WHITE, 0.35) * 1.1, 0.28, 0.15)
-	VFX.soul_streaks(core, clampi(int(2 + size * 2.0), 2, 8))
-	VFX.gore(gpos, blood_color, size, info.direction)
-	VFX.light_flash(Iso.lift(gpos, hit_height), blood_color, 1.6 if not big else 3.0, 2.0 + size, 0.3)
+	var iced := info.tags.has("shatter") or blood_color == Frost.ICE
+	if iced:
+		# broken out of the ice: Frost.shattered drew the burst (inked shards, no white flash)
+		VFX.soul_streaks(core, 2)
+	else:
+		VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(3.2, 3.0, 2.6, 1.0), Vector2(0.4, 0.4) * size, Vector2(1.6, 1.6) * size, 0.14)
+		VFX.flash_layer(VFX.T.glow, core, 0.0, blood_color * Color(2.4, 2.4, 2.4, 0.9), Vector2(0.5, 0.5) * size, Vector2(2.2, 2.0) * size, 0.22)
+		VFX.ring(gpos, Iso.m(1.3) * size, blood_color.lerp(Color.WHITE, 0.35) * 1.1, 0.28, 0.15)
+		VFX.soul_streaks(core, clampi(int(2 + size * 2.0), 2, 8))
+		VFX.gore(gpos, blood_color, size, info.direction)
+		VFX.light_flash(Iso.lift(gpos, hit_height), blood_color, 1.6 if not big else 3.0, 2.0 + size, 0.3)
 	Audio.play("enemy_death_big" if big else "enemy_death", gpos)
 	VFX.souls(gpos, hit_height, clampf(0.25 * size, 0.2, 1.0))
 	if big and VFX.post:

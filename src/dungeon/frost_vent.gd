@@ -31,6 +31,7 @@ var _k := 0.0                 # how far into the phase (0..1)
 var _hit := {}
 var _wisp := 0.0
 var _plume: Plume
+var _warn: Warn
 
 
 static func cycle() -> float:
@@ -50,6 +51,11 @@ func setup(def: Dictionary) -> void:
 	_plume.z_as_relative = false
 	_plume.z_index = 1                    # a standing plume of breath, over the actors' feet
 	add_child(_plume)
+	_warn = Warn.new()
+	_warn.radius = radius
+	_warn.z_as_relative = false
+	_warn.z_index = -2                    # over every floor layer (chevrons, decals), under actors
+	add_child(_warn)
 	queue_redraw()
 
 
@@ -85,6 +91,7 @@ func _process(dt: float) -> void:
 		_enter(ph)
 	if ph != 0 or _phase != 0:
 		queue_redraw()   # the mask's glow only changes while it warns and bursts
+	_warn.set_k(st.y if ph == 1 else -1.0)
 	_phase = ph
 	_k = st.y
 	match ph:
@@ -112,15 +119,14 @@ func _process(dt: float) -> void:
 
 func _enter(ph: int) -> void:
 	if ph == 1:
-		VFX.telegraph_circle(at_g, radius, WARN)
-		Audio.play("vent_wail", at_g)
+		Audio.play("vent_wail", at_g)   # (the red ring is Warn, filling up over WARN)
 	elif ph == 2:
 		_hit.clear()
 		var mouth := Iso.lift(at_g, 0.1)
 		VFX.light_flash(Iso.lift(at_g, 1.2), COLD, 2.4, 5.5, BURST + 0.25, 110.0)
-		VFX.flash_layer(VFX.T.glow, mouth, 0.0, Color(0.9, 1.4, 2.0, 0.9), Vector2(0.6, 0.3), Vector2(3.2, 1.6), 0.3)
-		VFX.ring(at_g, radius, COLD * 1.5, 0.35, 0.15)
-		VFX.ring(at_g, radius * 0.6, Color(1.2, 1.5, 1.8), 0.25, 0.1)
+		VFX.flash_layer(VFX.T.glow, mouth, 0.0, Color(0.5, 0.8, 1.2, 0.5), Vector2(0.6, 0.3), Vector2(2.6, 1.3), 0.3)
+		VFX.ring(at_g, radius, COLD * 0.9, 0.35, 0.15)
+		VFX.ring(at_g, radius * 0.6, Color(0.7, 0.9, 1.1), 0.25, 0.1)
 		VFX.emit("smoke", Iso.lift(at_g, 0.3), -PI / 2, Color(0.78, 0.9, 1.0, 0.55), 1.0)
 		VFX.spikes(Iso.lift(at_g, 0.3), -PI / 2, 0.8, 7, 120.0, Color(1.4, 1.9, 2.4, 0.85), 0.12)
 		for k in 8:
@@ -164,48 +170,96 @@ func _freeze_all() -> void:
 		e.take_damage(d)
 
 
-## The mask in the floor: a dark stone disc with a frosted rim, frost crystals around it and
-## a wailing face whose eyes and open mouth glow cold, brighter as it draws breath.
+## The mask in the floor: a dark carved stone face set flush in the paving, inked, low
+## contrast while it sleeps; a grate of slots for a mouth. The eyes and mouth glow cold only
+## while it draws breath and breathes out.
 func _draw() -> void:
 	var r := Iso.m(MASK_M)
-	var glow := 0.25
+	var glow := 0.0
 	if _phase == 1:
-		glow = 0.25 + 0.75 * _k
+		glow = _k
 	elif _phase == 2:
-		glow = 1.0 - 0.6 * _k
-	# frost crystals radiating from the rim
-	for k in 10:
-		var a := TAU * k / 10.0 + 0.2
-		var d := Vector2(cos(a), sin(a) * Iso.K)
-		var p0 := d * r * 0.95
-		var p1 := d * r * (1.35 + 0.2 * float(k % 3))
-		var side := Vector2(-d.y, d.x) * 5.0
-		draw_colored_polygon(PackedVector2Array([p0 + side, p1, p0 - side]), Color(0.7, 0.88, 1.0, 0.55))
-	_ellipse(r * 1.06, Color(0.02, 0.04, 0.06, 0.95))                 # ink
-	_ellipse(r, Color(0.66, 0.8, 0.9, 1.0))                           # frosted rim
-	_ellipse(r * 0.84, Color(0.1, 0.14, 0.19, 1.0))                   # the dark mask
-	# the face: brows, eye slits and the open, wailing mouth (it glows cold)
-	var ec := Color(0.5, 0.85, 1.0) * (0.6 + 1.6 * glow)
-	ec.a = 1.0
+		glow = 1.0 - 0.7 * _k
+	_ellipse(r * 1.08, Color(0.02, 0.03, 0.04, 0.95))                  # ink
+	_ellipse(r, Color(0.2, 0.22, 0.25))                                 # the carved stone rim
+	_ellipse(r * 0.86, Color(0.12, 0.13, 0.15), Vector2(0, 2))          # the sunken face
+	# rim: lit on the upper left, a crack or two
+	for k in 9:
+		var a := PI * 0.85 + k * 0.12
+		draw_line(Vector2(cos(a), sin(a) * Iso.K) * r * 0.93, Vector2(cos(a + 0.12), sin(a + 0.12) * Iso.K) * r * 0.93,
+			Color(0.42, 0.46, 0.5, 0.8), 2.0)
+	draw_line(Vector2(r * 0.55, -r * Iso.K * 0.6), Vector2(r * 0.7, -r * Iso.K * 0.2), Color(0.04, 0.05, 0.06), 1.5)
+	# the face: heavy brows, hollow eyes, an open mouth barred like a grate
+	var dark := Color(0.03, 0.035, 0.04)
+	var gc := Color(0.3, 0.75, 1.0).lerp(Color(0.75, 0.95, 1.0), glow * 0.5)
 	for sx in [-1.0, 1.0]:
-		var e := Vector2(sx * r * 0.34, -r * Iso.K * 0.32)
-		draw_colored_polygon(PackedVector2Array([e + Vector2(-sx * 12, -3), e + Vector2(sx * 12, 4), e + Vector2(sx * 9, 7), e + Vector2(-sx * 12, 2)]), ec)
-		draw_line(e + Vector2(-sx * 15, -9), e + Vector2(sx * 14, -1), Color(0.55, 0.68, 0.78), 3.0)
-	var mouth := Vector2(0, r * Iso.K * 0.28)
-	_ellipse(r * 0.3, Color(0.02, 0.03, 0.05, 1.0), mouth, 1.5)
-	_ellipse(r * 0.22, ec, mouth, 1.5)
+		var e := Vector2(sx * r * 0.33, -r * Iso.K * 0.3)
+		draw_line(e + Vector2(-sx * 16, -10), e + Vector2(sx * 14, -4), Color(0.3, 0.33, 0.37), 3.0)   # brow
+		_ellipse(r * 0.13, dark, e, 0.9)
+		if glow > 0.01:
+			_ellipse(r * 0.08, Color(gc, glow), e, 0.9)
+	var mouth := Vector2(0, r * Iso.K * 0.3)
+	_ellipse(r * 0.34, dark, mouth, 1.6)
+	if glow > 0.01:
+		_ellipse(r * 0.26, Color(gc, 0.85 * glow), mouth, 1.6)
+	for k in 5:
+		var x := (k - 2) * r * 0.12
+		draw_line(mouth + Vector2(x, -r * Iso.K * 0.45), mouth + Vector2(x, r * Iso.K * 0.45), Color(0.16, 0.17, 0.19), 3.0)
 	if glow > 0.3:
 		var g: Texture2D = VFX.T.glow
-		var sz := Vector2(r * 1.6, r * 1.0) * (0.6 + glow * 0.6)
-		draw_texture_rect(g, Rect2(mouth - sz * 0.5, sz), false, Color(0.5, 0.85, 1.4, 0.45 * glow))
+		var sz := Vector2(r * 1.4, r * 0.9) * (0.6 + glow * 0.5)
+		draw_texture_rect(g, Rect2(mouth - sz * 0.5, sz), false, Color(0.35, 0.7, 1.0, 0.35 * glow))
 
 
 func _ellipse(r: float, c: Color, at := Vector2.ZERO, ky := 1.0) -> void:
+	if c.a <= 0.0:
+		return
 	var pts := PackedVector2Array()
 	for k in 24:
 		var a := TAU * k / 24.0
 		pts.append(at + Vector2(cos(a) * r, sin(a) * r * Iso.K * ky))
 	draw_colored_polygon(pts, c)
+
+
+## The warning: a red disc that fills from the centre out over WARN, under a pulsing edge,
+## so how long is left reads at a glance. Red like every telegraph.
+class Warn extends Node2D:
+	var radius := 0.0
+	var k := -1.0
+
+	func set_k(v: float) -> void:
+		if v < 0.0 and k < 0.0:
+			return
+		k = v
+		queue_redraw()
+
+	func _draw() -> void:
+		if k < 0.0:
+			return
+		var red := Color(1.0, 0.16, 0.1)
+		var pulse := 0.5 + 0.5 * sin(k * 22.0)
+		_disc(radius, Color(red, 0.12))
+		_disc(radius * k, Color(red, 0.22 + 0.12 * k))
+		_ring(radius, Color(0.05, 0.0, 0.0, 0.8), 6.0)
+		_ring(radius, Color(1.3, 0.25, 0.15, 0.7 + 0.3 * pulse), 3.0 + 1.5 * pulse)
+		_ring(radius * k, Color(1.2, 0.3, 0.2, 0.55), 2.0)
+
+	func _pts(r: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in 40:
+			var a := TAU * i / 40.0
+			pts.append(Vector2(cos(a) * r, sin(a) * r * Iso.K))
+		return pts
+
+	func _disc(r: float, c: Color) -> void:
+		if r > 2.0:
+			draw_colored_polygon(_pts(r), c)
+
+	func _ring(r: float, c: Color, w: float) -> void:
+		if r > 2.0:
+			var p := _pts(r)
+			p.append(p[0])
+			draw_polyline(p, c, w, true)
 
 
 ## The breath: a soft pillar of cold light and mist over the mask while it bursts.

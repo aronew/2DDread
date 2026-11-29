@@ -23,6 +23,7 @@ extends RefCounted
 
 const ICE := Color(0.62, 0.86, 1.0)
 const ICE_HOT := Color(1.6, 2.1, 2.6)          # additive highlights (HDR)
+const ICE_TINT := Color(0.42, 0.6, 0.82)       # a frozen / chilled body's tint: cool, never white
 # chill and freeze
 const CHILL_MAX := 100.0
 const CHILL_HOLD := 1.4
@@ -59,6 +60,7 @@ const SLIDE_CHILL_MIN_M := 3.0  # ...faster than this: blast one across and it f
 
 ## Counts for the bot's combat log (freezes, shatters, wall slams, bowling hits, vent bursts
 ## that caught something).
+static var _last_callout := -9.0
 static var stats := {"freeze": 0, "shatter": 0, "slam": 0, "bowl": 0, "vent_hits": 0, "player_chilled": 0}
 
 
@@ -100,8 +102,7 @@ static func freeze(e) -> void:
 	VFX.flash_layer(VFX.T.glow, Iso.lift(g, e.hit_height), 0.0, Color(0.9, 1.3, 1.8, 0.7),
 		Vector2(0.4, 0.4), Vector2(1.5, 1.4), 0.2)
 	VFX.ring(g, e.radius * 2.2, ICE * 1.2, 0.3, 0.3)
-	Audio.play("ice_freeze", g)
-	VFX.popup(g, e.hit_height + 1.0, "FROZEN", Color(0.65, 0.9, 1.0), 22)
+	Audio.play("ice_freeze", g)   # (no FROZEN label: the block says it)
 
 
 static func thaw(e, broke := false) -> void:
@@ -114,7 +115,7 @@ static func thaw(e, broke := false) -> void:
 	if e.alive and e.state == Enemy.S.STAGGER and not broke:
 		e.enter(Enemy.S.CHASE)
 	if not broke:
-		VFX.emit("gibs", Iso.lift(e.gpos, e.hit_height), -PI / 2, ICE, 0.35)
+		shatter_fx(e.gpos, e.hit_height, Vector2.ZERO, 3)
 		Audio.play("ice_crack", e.gpos, -8.0, 1.3)
 
 
@@ -158,32 +159,44 @@ static func shattered(e, info: DamageInfo) -> void:
 	var sdir := Iso.to_screen(dir).normalized()
 	thaw(e, true)
 	if regular:
-		e.blood_color = ICE   # the death burst, gibs and stain come out as ice
-		e.mat.set_shader_parameter("dissolve_color", Color(0.7, 0.95, 1.0))
-	# the burst: a hard white-blue star, ice chunks flung along the blow, cold spikes all round
-	VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(1.8, 2.3, 2.8, 0.9), Vector2(0.4, 0.4), Vector2(1.7, 1.7), 0.13)
-	VFX.flash_layer(VFX.T.glow, core, 0.0, Color(0.5, 0.9, 1.4, 0.55), Vector2(0.5, 0.5), Vector2(1.8, 1.6), 0.2)
-	VFX.spikes(core, sdir.angle(), PI, 10, 150.0, Color(1.8, 2.4, 3.0, 0.9), 0.1)
-	VFX.emit("gibs", core, sdir.angle(), ICE, 1.0)
-	VFX.emit("debris", core, sdir.angle(), Color(0.8, 0.93, 1.0), 0.8)
-	VFX.emit("sparks", core, sdir.angle(), ICE_HOT, 0.8)
-	VFX.emit("puff", Iso.lift(g, 0.2), -PI / 2, Color(0.85, 0.94, 1.0, 0.6), 1.0)
-	VFX.light_flash(core, Color(0.6, 0.85, 1.0), 1.6, 4.0, 0.25)
-	VFX.burst_sprite(VFX.T.blobs[randi() % VFX.T.blobs.size()], Iso.to_screen(g), Color(0.8, 0.92, 1.0, 0.45),
-		Vector2(Iso.m(2.6) / 128.0, Iso.m(2.6) * Iso.K / 128.0), Vector2(Iso.m(3.0) / 128.0, Iso.m(3.0) * Iso.K / 128.0),
-		2.6, false, 0.0, VFX.decals)
+		e.blood_color = ICE   # (Enemy.die skips its own burst for an iced death)
+		e.body.visible = false   # the body is the shards now: no corpse dissolving into static
+		e.glow.visible = false
+	# the burst: a few big inked shards of the block tumble out and fall, frost dust, a
+	# brief cold light on the floor and a frost stain. Additive light is kept small and dim so
+	# even four shatters at once never white out the player or an enemy.
+	shatter_fx(g, e.hit_height, dir, 7 if regular else 5, true)
 	if VFX.post:
-		VFX.post.shockwave(Iso.lift(g, e.hit_height * 0.5), 220.0, 0.35, 1.0)
+		VFX.post.shockwave(Iso.lift(g, e.hit_height * 0.5), 170.0, 0.3, 0.7)
 	Audio.play("ice_shatter", g)
-	VFX.shake(0.38)
-	Game.hit_stop(0.07, 0.05, true)
-	VFX.popup(g, e.hit_height + 1.5, "SHATTERED" if regular else "SHATTER", Color(0.7, 0.92, 1.0), 32 if regular else 26)
+	VFX.shake(0.3)
+	Game.hit_stop(0.06, 0.05, true)
+	# one callout per burst: shatters landing together share it
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_callout > 0.35:
+		_last_callout = now
+		VFX.popup(g, e.hit_height + 1.5, "SHATTERED" if regular else "SHATTER", Color(0.7, 0.92, 1.0), 32 if regular else 26)
 	if regular:
 		for i in SHATTER_HEAL:
 			Pickup.spawn(&"health", g, {"value": 10.0})
 		Pickup.spawn(&"ammo", g, {"value": SHATTER_AMMO})
 		VFX.souls(g, e.hit_height, 0.6)
 	# (an elite stays in the stagger the freeze held it in: knocked out of the ice, reeling)
+
+
+## THE single entry point for breaking-ice visuals (shatters, a thaw, slams, bowling): `n`
+## shards; `full` adds the frost dust, the brief floor light and the frost stain of a
+## shatter. Route any other ice-burst effect through here.
+static func shatter_fx(g: Vector2, h_m: float, dir: Vector2, n: int, full := false) -> void:
+	IceShards.burst(g, h_m, dir, n)
+	if not full:
+		return
+	VFX.flash_layer(VFX.T.glow, Iso.to_screen(g), 0.0, Color(0.35, 0.6, 0.9, 0.35), Vector2(0.6, 0.3), Vector2(1.6, 0.8), 0.18)
+	VFX.emit("puff", Iso.lift(g, 0.3), -PI / 2, Color(0.78, 0.88, 0.98, 0.55), 0.8)
+	VFX.light_flash(Iso.lift(g, 0.2), Color(0.55, 0.8, 1.0), 1.1, 3.0, 0.2)
+	VFX.burst_sprite(VFX.T.blobs[randi() % VFX.T.blobs.size()], Iso.to_screen(g), Color(0.78, 0.9, 1.0, 0.4),
+		Vector2(Iso.m(1.8) / 128.0, Iso.m(1.8) * Iso.K / 128.0), Vector2(Iso.m(2.2) / 128.0, Iso.m(2.2) * Iso.K / 128.0),
+		2.2, false, 0.0, VFX.decals)
 
 
 ## A body knocked into a wall or column (Enemy._integrate). `ice` is the floor's iciness.
@@ -214,9 +227,8 @@ static func _slam(e, dir: Vector2, v: float, at: Vector2) -> void:
 	d.hit_pos = e.gpos
 	# the crunch: ice chips and stone grit off the wall, a cold flash, a short heavy stop
 	var sd := Iso.to_screen(dir).normalized()
-	VFX.flash_layer(VFX.T.star, at, sd.angle(), Color(2.0, 2.4, 2.8, 0.9), Vector2(0.4, 0.3), Vector2(1.6, 1.0), 0.1)
-	VFX.spikes(at, sd.angle(), 1.1, 7, 110.0, Color(1.6, 2.1, 2.6, 0.85), 0.08)
-	VFX.emit("gibs", at, sd.angle(), ICE, 0.5)
+	VFX.flash_layer(VFX.T.star, at, sd.angle(), Color(1.2, 1.5, 1.8, 0.6), Vector2(0.3, 0.2), Vector2(1.1, 0.7), 0.08)
+	shatter_fx(e.gpos, e.hit_height * 0.7, dir, 3)
 	VFX.emit("debris", at, sd.angle(), Color(0.5, 0.52, 0.56), 0.4)
 	VFX.emit("puff", at, sd.angle(), Color(0.85, 0.94, 1.0, 0.55), 0.6)
 	Audio.play("ice_crack", e.gpos)
@@ -251,4 +263,4 @@ static func collide(a, b) -> void:
 	else:
 		b.slam_cd = 0.2
 		Audio.play("impact_armor", b.gpos, -6.0, 1.3)
-		VFX.emit("gibs", Iso.lift(b.gpos, b.hit_height * 0.6), Iso.to_screen(dir).angle(), ICE, 0.25)
+		shatter_fx(b.gpos, b.hit_height * 0.6, dir, 2)

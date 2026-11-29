@@ -7,6 +7,7 @@ extends Node2D
 ## cracks open, so the thaw is readable.
 
 const SIDES := 6
+const INK := Color(0.03, 0.06, 0.1, 0.92)
 
 var enemy
 var _t := 0.0
@@ -20,8 +21,8 @@ var _h := 0.0
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = enemy.get_instance_id()
-	var w: float = enemy.radius * 1.55 * maxf(1.0, enemy.data.visual_scale * 0.8)
-	var hgt: float = Iso.h(enemy.hit_height * 1.7 + 0.3) * enemy.data.visual_scale
+	var w: float = enemy.radius * 1.25 * maxf(1.0, enemy.data.visual_scale * 0.7)
+	var hgt: float = Iso.h(enemy.hit_height * 1.45 + 0.2) * enemy.data.visual_scale
 	_h = hgt
 	var rot := rng.randf() * TAU / SIDES
 	for k in SIDES:
@@ -53,7 +54,16 @@ func _draw() -> void:
 	var top := PackedVector2Array()
 	for k in SIDES:
 		top.append(_base[k].lerp(_top[k], 0.35 + 0.65 * grow))
-	# back faces first, then the top, then the faces toward the camera (sin > 0 is the near side)
+	# frost creeping onto the floor round its foot
+	var fr := PackedVector2Array()
+	for k in 16:
+		var a := TAU * k / 16.0
+		var r := (1.25 + 0.25 * sin(a * 3.0 + float(enemy.get_instance_id() % 7))) * absf(_base[0].x) * (0.6 + 0.4 * grow)
+		fr.append(Vector2(cos(a) * r, sin(a) * r * Iso.K))
+	for k in 16:
+		_tri(Vector2.ZERO, fr[k], fr[(k + 1) % 16], Color(0.72, 0.86, 0.98, 0.28))
+	draw_polyline(fr + PackedVector2Array([fr[0]]), Color(0.85, 0.94, 1.0, 0.35), 1.2)
+	# cool, see-through faces: back ones faint, the near ones lit (left) or shaded (right)
 	var faces := []
 	for k in SIDES:
 		var k2 := (k + 1) % SIDES
@@ -65,24 +75,29 @@ func _draw() -> void:
 		var k2: int = f[2]
 		var near: bool = f[0] > 0.0
 		var lit: bool = (_base[k] + _base[k2]).x < 0.0   # the light comes from the upper left
-		var col := Color(0.32, 0.5, 0.66, 0.22)
+		var col := Color(0.22, 0.38, 0.58, 0.16)
 		if near:
-			col = Color(0.66, 0.86, 0.98, 0.42) if lit else Color(0.46, 0.68, 0.86, 0.4)
+			col = Color(0.5, 0.72, 0.92, 0.26) if lit else Color(0.3, 0.5, 0.75, 0.3)
 		_quad(_base[k], _base[k2], top[k2], top[k], col)
 		if near:
-			draw_line(top[k], _base[k], Color(1.3, 1.5, 1.7, 0.55) if lit else Color(0.85, 0.95, 1.0, 0.4), 1.6)
+			# rim light on the facet edges toward the light
+			draw_line(top[k], _base[k], Color(0.88, 0.96, 1.0, 0.75) if lit else Color(0.6, 0.78, 0.95, 0.45), 1.6)
 	for k in range(1, SIDES - 1):
-		_tri(top[0], top[k], top[k + 1], Color(0.85, 0.95, 1.0, 0.5))
-	draw_polyline(top + PackedVector2Array([top[0]]), Color(1.3, 1.5, 1.7, 0.7), 1.6)
-	# inked silhouette
+		_tri(top[0], top[k], top[k + 1], Color(0.66, 0.84, 0.98, 0.34))
+	for k in SIDES:
+		var lit_top: bool = (top[k] + top[(k + 1) % SIDES]).x < 0.0
+		draw_line(top[k], top[(k + 1) % SIDES], Color(0.92, 0.98, 1.0, 0.8 if lit_top else 0.4), 1.6)
+	# inked silhouette, heavier along the bottom where it meets the floor
 	var hull := Geometry2D.convex_hull(_base + top)
-	draw_polyline(hull, Color(0.03, 0.07, 0.11, 0.92), 3.0)
-	# a glint streak down the lit front, and cracks that spread as the thaw nears
-	var w: float = absf(_base[0].x) + 1.0
-	draw_line(Vector2(-w * 0.45, -_h * 0.18), Vector2(-w * 0.3, -_h * 0.7 * grow), Color(1.8, 2.0, 2.2, 0.5 * grow), 2.5)
-	var nc := 1 + int(_shiver * 3.0)
+	draw_polyline(hull, INK, 2.6)
+	for k in SIDES:
+		var k2 := (k + 1) % SIDES
+		if _base[k].y + _base[k2].y > 0.0:
+			draw_line(_base[k], _base[k2], INK, 4.0)
+	# cracks, spreading as the thaw nears
+	var nc := 2 + int(_shiver * 2.0)
 	for i in mini(nc, _cracks.size()):
-		draw_polyline(_cracks[i], Color(0.95, 1.0, 1.0, 0.45 + 0.4 * _shiver), 1.4)
+		draw_polyline(_cracks[i], Color(0.92, 0.98, 1.0, 0.5 + 0.35 * _shiver), 1.3)
 
 
 ## Triangles are drawn as primitives: no triangulation to fail on a sliver while it grows.
