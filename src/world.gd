@@ -27,6 +27,7 @@ var _lava := false
 const SHORES := {
 	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": "", "breed": "mite"},
 	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple", "breed": "cinder"},
+	"forge": {"name": "The Brazen Forge", "tier": 4, "after": "phlegethon", "breed": "cinder"},
 }
 
 
@@ -58,6 +59,8 @@ func _ready() -> void:
 		level_kind = "hub"
 	elif args.has("--level=phlegethon"):
 		level_kind = "phlegethon"
+	elif args.has("--level=forge"):
+		level_kind = "forge"
 	Game.shore_tier = int(SHORES[level_kind]["tier"]) if SHORES.has(level_kind) else 0
 	Game.in_hub = level_kind == "hub"
 	_setup_environment()
@@ -174,6 +177,8 @@ func build_level() -> void:
 		_bg_rect.material = null   # the lava sea lives in the world now (LavaShore.sea)
 	if _lava:
 		dungeon.tint_kit(Color(0.3, 0.22, 0.26), Color(0.8, 0.64, 0.68))   # unpainted gaps read as black lava rock
+	elif layout.get("tint", false):
+		dungeon.tint_kit(Color(0.62, 0.5, 0.44), Color(0.75, 0.58, 0.5))   # the forge's kit stand-in: sooty bronze-brown stone
 	var pits := [] if _lava else PitFire.find_pits(dungeon)
 	if not pits.is_empty():
 		var pf := PitFire.new()
@@ -258,6 +263,8 @@ func _layout() -> Dictionary:
 		return {"map": LayoutHub.MAP, "rooms": [], "enclose": LayoutHub.ENCLOSE, "paints": LayoutHub.PAINTS}
 	if level_kind == "phlegethon":
 		return {"map": LayoutPhlegethon.MAP, "rooms": LayoutPhlegethon.ROOMS, "paints": LayoutPhlegethon.PAINTS, "lava": true, "rock": LayoutPhlegethon.ROCK}
+	if level_kind == "forge":
+		return {"map": LayoutForge.MAP, "rooms": LayoutForge.ROOMS, "paints": LayoutForge.PAINTS, "enclose": LayoutForge.ENCLOSE, "tint": true}
 	if level_kind == "test":
 		return {"map": LayoutTest.MAP, "rooms": LayoutTest.ROOMS}
 	var paints: Array = LayoutTemple.PAINTS_V3 if OS.get_cmdline_user_args().has("--paint-set=v3") else LayoutTemple.PAINTS
@@ -598,6 +605,16 @@ func _parse_args() -> void:
 		if portal:
 			portal.visible = false   # the dormant portal ring is an effect, not architecture
 		set_meta("paint_guide", true)   # BotDriver writes the camera next to each shot
+		if opts.has("floor-guide"):
+			# floor-first rooms: the guide shows only the floor, the painting brings the walls
+			for c in dungeon.block_nodes:
+				var bn = dungeon.block_nodes[c]
+				if is_instance_valid(bn):
+					bn.visible = false
+			dungeon.tint_kit(Color(1.25, 1.2, 1.15), Color.WHITE)   # plain, light stone: easy to paint over
+			for cls in ["AmbientMotes", "GroundFog"]:
+				for n in get_tree().root.find_children("*", cls, true, false):
+					n.visible = false
 	if opts.has("gfx"):
 		Game.set_preset(opts["gfx"], false)
 	for k in Game.gfx.keys():

@@ -30,6 +30,13 @@ const PRESETS := {
 		"saturation": 1.15, "contrast": 1.22, "pivot": 0.42, "highlight_desat": 0.1,
 		"toe": 0.008, "shoulder": 0.72, "shoulder_soft": 1.0,
 	},
+	# the forge: smoky bronze, hot orange highlights, deep brown-violet shadows
+	"forge": {
+		"slope": Vector3(1.03, 0.99, 0.94), "offset": Vector3(0.0, -0.004, -0.006), "power": Vector3(1.0, 1.02, 1.04),
+		"shadow_tint": Vector3(0.016, 0.0, 0.02), "highlight_tint": Vector3(0.04, 0.018, -0.024),
+		"saturation": 1.12, "contrast": 1.2, "pivot": 0.42, "highlight_desat": 0.12,
+		"toe": 0.008, "shoulder": 0.72, "shoulder_soft": 1.0,
+	},
 	# the hub: violet dusk, soft, a little lifted, warm lamp highlights
 	"hub": {
 		"slope": Vector3(0.99, 0.98, 1.02), "offset": Vector3(0.0, 0.0, 0.004), "power": Vector3(1.0, 1.0, 0.98),

@@ -495,6 +495,45 @@ top left (`clip_paint.py ... "80,-100 80,100 -200,100 -200,-100"`), import with
 `shades_01_guide.json` as `shades_01`, and add `"res://assets/rooms/shades_01"` to
 `LayoutTemple.PAINTS`.
 
+## Prompt for SOL: the third shore, the Brazen Forge (floor-first, eleven guides)
+
+Built **floor-first** (the owner's idea, 2026-11-29): the layout holds only the floor, read
+off their sketch (`docs/concept/layout_sketch_forge.jpg`) with `tools/rooms/sketch_floor.py`.
+The guides show **only the floor** (`--floor-guide`, then `tools/rooms/floor_lines.py ...
+GUIDE_PNG` blacks out anything else); the painting brings the walls and everything in the
+room. Afterwards anything solid SOL paints on the floor (pillars, furnaces, anvils) becomes a
+column or prop cell in the layout, read off `tools/rooms/grid_overlay.py`.
+
+| Guide | Room | `--look` | `--zoom` |
+|---|---|---|---|
+| `forge_01_quench` | 1 The Quenching Hall (start) | 43.5,7 | 0.6 |
+| `forge_02_bellows` | 2 The Bellows | 43,17 | 0.7 |
+| `forge_03_foundry` | 3 The Foundry | 43.5,27.5 | 0.65 |
+| `forge_04_chains` | 4 The Hall of Chains | 30.5,41 | 0.65 |
+| `forge_05_crucible` | 5 The Crucible | 42.5,41 | 0.6 |
+| `forge_06_armory` | 6 The Cyclops Armory | 29.5,15.5 | 0.62 |
+| `forge_06b_crossing` | the central crossing (between 3, 4, 6, 7) | 30.5,28.5 | 0.6 |
+| `forge_07_gearworks` | 7 The Gearworks | 18.5,28.5 | 0.6 |
+| `forge_08_slag` | 8 The Slag Pits | 18.5,43 | 0.65 |
+| `forge_09_reliquary` | 9 The Ember Reliquary (dead end) | 7,45.5 | 0.75 |
+| `forge_10_furnace` | 10 The Great Furnace (finale, exit portal) | 10.5,14 | 0.5 |
+
+Attach `forge_XX_lines.png` + `docs/concept/mockup_02_forge_lava.webp` (+ one painted
+Phlegethon room as the style reference, e.g. `phl_throne_painted_sol.webp`), and paste:
+
+> Paint this exact isometric room in the style of the reference images: a hand-inked,
+> cel-shaded underworld forge, heavy black ink lines, flat shading with purple-tinted
+> shadows, dark bronze and soot-black stone, glowing orange molten metal, gold trim.
+> The line drawing is the floor plan: keep the camera, angle and framing exactly as drawn.
+> The thick black outline is the edge of the walkable floor: everything inside it is floor
+> the player walks on (stone or iron plates, molten channels set into the floor are fine as
+> thin glowing seams). Build tall forge walls standing on the outline, rising up the
+> screen from the floor's far edges, with furnaces, chains, gears, bellows and red banners on
+> them. Doorway gaps in the outline are open passages. You may stand a few solid things on
+> the floor (an anvil, a pillar, a furnace), but keep the middle of the room open for
+> fighting. No characters, no text, no UI. Everything outside the walls is pure black.
+> Return a PNG at the same size.
+
 ## Prompt for SOL: Phlegethon gap fixes (phl_fix_a .. phl_fix_f)
 
 Ten floor cells of the Phlegethon are walkable in the game but painted as lava, so the game

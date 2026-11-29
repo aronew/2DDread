@@ -115,6 +115,23 @@ temple's portal (`Meta.shores`), and the ferry lists it. Nine paint guides
 black so the game's moving lava shows. The bot clears the whole shore (about 5 minutes at
 level 1).
 
+**The third shore, THE BRAZEN FORGE (2026-11-29, `src/dungeon/layout_forge.gd`,
+`--level=forge`, working title and theme: the forge of mockup 02 until the owner says
+otherwise):** from the owner's ten-room grid sketch (`docs/concept/layout_sketch_forge.jpg`),
+built **floor-first** (the owner's proposal): the map is only the floor, read off the
+sketch by `tools/rooms/sketch_floor.py` (one sketch square = one cell, sketch x = map i, y =
+j; doorways added from the sketch's door lines), `ENCLOSE` puts collision walls on every
+open edge, and the void cells that would have become soul-fire pits between rooms are `P`
+walls. Paint guides show only the floor (`--floor-guide` hides walls, fog and motes and lights
+the floor plainly; `tools/rooms/floor_lines.py GUIDE_JSON LAYOUT OUT [GUIDE_PNG]` draws the
+floor outline as line art and blacks out non-floor in the guide); SOL paints the walls and
+props, and solid things it paints on the floor become column/prop cells afterwards. Eleven
+guides (`docs/paint_guides/forge_*`, one per room plus the central crossing), prompt in the
+paint guide README. Rooms 1-10 in the sketch's order; 9 is an optional dead end; 10 holds
+the exit portal (its keeper is to come). Tier 4, unlocked by the Phlegethon's portal; Ashen
+roster plus temple enemies; `GradeLut` preset `forge`; the unpainted kit is tinted bronze.
+The bot clears it (about 7.5 minutes).
+
 **Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
 between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
 BFS over walkable cells) leads toward `EncounterDirector.next_goal()`: the first room in
