@@ -1,21 +1,23 @@
-class_name LayoutForge
+class_name LayoutCocytus
 extends RefCounted
-## THE THIRD SHORE (working title THE BRAZEN FORGE): built from the owner's room sketch
-## (docs/concept/layout_sketch_forge.jpg, 2026-11-29), floor-first: the map holds only the
-## floor, read off the sketch's grid by tools/rooms/sketch_floor.py (one sketch square = one
-## 2 m cell, sketch x = map i, sketch y = map j; doorways 1-2, 2-3 and 4-5 are the sketch's
-## thin door lines). ENCLOSE walls every open floor edge, so the sketch's walls are where
-## collision is; the paintings bring the walls' look, and anything solid they paint inside a
-## room (pillars, furnaces, anvils) becomes a column or prop cell afterwards. Paint guides
-## show only the floor (--floor-guide). The theme is the forge of mockup 02
-## (docs/concept/mockup_02_forge_lava.webp) until the owner says otherwise.
+## THE THIRD SHORE, COCYTUS: the frozen river of wailing, Dante's ninth circle, where the
+## traitors are locked in black ice. Its keeper guards another piece of the gunslinger's torn
+## contract. Built from the owner's room sketch (docs/concept/layout_sketch_forge.jpg,
+## 2026-11-29; first planned as a forge, re-themed to Cocytus), floor-first: the map holds
+## only the floor, read off the sketch's grid by tools/rooms/sketch_floor.py (one sketch
+## square = one 2 m cell, sketch x = map i, sketch y = map j; doorways 1-2, 2-3 and 4-5 are the
+## sketch's thin door lines). ENCLOSE walls every open floor edge, so the sketch's walls are
+## where collision is; the paintings bring the walls' look, and anything solid they paint on
+## the floor (statues, pillars, braziers) becomes a column or prop cell. Paint guides show
+## only the floor (--floor-guide): docs/paint_guides/cocytus_*.
 ## Solid blocks between rooms that the floor encloses are walls (`P`), not soul-fire pits.
 ## Rooms keep the sketch's numbers as the order of play: 1 -> 2 -> 3 (doors) -> the central
 ## crossing -> 4 -> 5 (through a door) -> 6 (north of the crossing) -> 7 -> 8 -> 9 (a dead
-## end, optional) -> 10, the finale with the exit portal.
+## end, optional) -> 10, Judecca, the finale with the exit portal. Rooms 6-8 and 10 are named
+## after the four rounds of Cocytus.
 
 const ENCLOSE := true
-## Room paintings (none yet: guides are docs/paint_guides/forge_*).
+## Room paintings (guides: docs/paint_guides/cocytus_*).
 const PAINTS := []
 
 const MAP := [
@@ -76,24 +78,24 @@ const MAP := [
 
 const ROOMS := [
 	{
-		# 1: where the ferry leaves you; a quiet first fight
-		"id": "quench", "name": "THE QUENCHING HALL", "rect": [37, 2, 49, 11], "lock": false,
+		# 1: where the ferry leaves you, under the ice gate; a quiet first fight
+		"id": "rime", "name": "THE RIME GATE", "rect": [37, 2, 49, 11], "lock": false,
 		"beats": [
 			{"trigger": "enter_delay", "delay": 1.5, "spawn": [["cinder", 3], ["mite", 2]], "far": true},
 			{"trigger": {"remaining": 1}, "spawn": [["hoplite", 1], ["votary", 1], ["cinder", 2]], "far": true},
 		],
 	},
 	{
-		# 2: the bellows: witches over a press of hounds
-		"id": "bellows", "name": "THE BELLOWS", "rect": [37, 13, 48, 20], "lock": false,
+		# 2: the wailing hall, frozen mourners in the walls: witches over a press of hounds
+		"id": "wailing", "name": "THE WAILING HALL", "rect": [37, 13, 48, 20], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["cinder", 4], ["spitter", 2]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["amphora", 2], ["bloater", 2]], "far": true},
 		],
 	},
 	{
-		# 3: the foundry: shields and fire
-		"id": "foundry", "name": "THE FOUNDRY", "rect": [38, 22, 48, 32], "lock": false,
+		# 3: a crypt of ice coffins: shields and fire
+		"id": "crypt", "name": "THE ICE CRYPT", "rect": [38, 22, 48, 32], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["hoplite", 2], ["votary", 2], ["cinder", 2]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["brute", 1], ["amphora", 1], ["cinder", 3]], "far": true},
@@ -101,16 +103,16 @@ const ROOMS := [
 		"reward": "chest",
 	},
 	{
-		# 4: south of the crossing
-		"id": "chains", "name": "THE HALL OF CHAINS", "rect": [27, 35, 33, 46], "lock": false,
+		# 4: south of the crossing: traitors chained in the ice
+		"id": "traitors", "name": "THE CHAINED TRAITORS", "rect": [27, 35, 33, 46], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["warden", 1], ["cinder", 4], ["spitter", 1]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["hoplite", 2], ["bloater", 2]], "far": true},
 		],
 	},
 	{
-		# 5: the crucible, through a door off room 4: the big fight of the first half
-		"id": "crucible", "name": "THE CRUCIBLE", "rect": [36, 35, 48, 46], "lock": false,
+		# 5: the frozen lake, through a door off room 4: the big fight of the first half
+		"id": "lake", "name": "THE FROZEN LAKE", "rect": [36, 35, 48, 46], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["talos", 1], ["cinder", 4], ["votary", 1]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["warden", 1, {"elite": ["molten"]}], ["amphora", 2], ["bloater", 2]], "far": true},
@@ -118,24 +120,24 @@ const ROOMS := [
 		"reward": "chest",
 	},
 	{
-		# 6: north of the crossing: the armory
-		"id": "armory", "name": "THE CYCLOPS ARMORY", "rect": [24, 9, 34, 22], "lock": false,
+		# 6: north of the crossing: Caina, the round of those who betrayed their kin
+		"id": "caina", "name": "CAINA", "rect": [24, 9, 34, 22], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["hoplite", 2], ["spitter", 2], ["cinder", 3]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["talos", 1], ["votary", 2]], "far": true},
 		],
 	},
 	{
-		# 7: the gearworks, west of the crossing
-		"id": "gearworks", "name": "THE GEARWORKS", "rect": [13, 22, 23, 34], "lock": false,
+		# 7: west of the crossing: Antenora, the traitors to their city
+		"id": "antenora", "name": "ANTENORA", "rect": [13, 22, 23, 34], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["brute", 2], ["cinder", 4]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["warden", 1, {"elite": ["shielded"]}], ["amphora", 2], ["spitter", 2]], "far": true},
 		],
 	},
 	{
-		# 8: down the hall from 7
-		"id": "slag", "name": "THE SLAG PITS", "rect": [15, 35, 21, 50], "lock": false,
+		# 8: down the hall from 7: Ptolomea, the traitors to their guests
+		"id": "ptolomea", "name": "PTOLOMEA", "rect": [15, 35, 21, 50], "lock": false,
 		"beats": [
 			{"trigger": "enter", "spawn": [["cinder", 5], ["votary", 2]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["hoplite", 2], ["bloater", 3]], "far": true},
@@ -143,16 +145,16 @@ const ROOMS := [
 	},
 	{
 		# 9: a dead end off 8: a frenzied elite guards the best chest on the shore
-		"id": "reliquary", "optional": true, "name": "THE EMBER RELIQUARY", "rect": [3, 41, 10, 48], "lock": false,
+		"id": "hoard", "optional": true, "name": "THE SILVER HOARD", "rect": [3, 41, 10, 48], "lock": false,
 		"beats": [
 			{"trigger": "enter_delay", "delay": 0.8, "spawn": [["talos", 1, {"elite": ["frenzied"]}], ["cinder", 3]], "far": true},
 		],
 		"reward": "legendary",
 	},
 	{
-		# 10: the great furnace: the finale (the shore's keeper will rise here); holds the
-		# exit portal back to the hub
-		"id": "furnace", "name": "THE GREAT FURNACE", "rect": [2, 6, 18, 21], "lock": false,
+		# 10: Judecca, the ice throne: the finale (the shore's keeper will rise here); holds
+		# the exit portal back to the hub
+		"id": "judecca", "name": "JUDECCA, THE ICE THRONE", "rect": [2, 6, 18, 21], "lock": false,
 		"beats": [
 			{"trigger": "enter_delay", "delay": 1.0, "spawn": [["talos", 1, {"elite": ["volatile"]}], ["hoplite", 2], ["votary", 2]], "far": true},
 			{"trigger": {"remaining": 2}, "spawn": [["warden", 1, {"elite": ["molten", "shielded"]}], ["amphora", 2], ["cinder", 4]], "far": true},

@@ -19,7 +19,7 @@ var hud: HUD
 var post: PostFX
 var portal: ExitPortal
 var hub: Hub                 # the hub's stations and figures, when the level is the hub
-var level_kind := "temple"   # a shore ("temple", "phlegethon"), "hub" (The Last Obol) or "test"
+var level_kind := "temple"   # a shore ("temple", "phlegethon", "cocytus"), "hub" (The Last Obol) or "test"
 var _lava := false
 
 ## The shores the ferry sails to: title, the extra depths of difficulty, and what unlocks
@@ -27,7 +27,7 @@ var _lava := false
 const SHORES := {
 	"temple": {"name": "The Soul-Fire Temple", "tier": 0, "after": "", "breed": "mite"},
 	"phlegethon": {"name": "The Phlegethon", "tier": 2, "after": "temple", "breed": "cinder"},
-	"forge": {"name": "The Brazen Forge", "tier": 4, "after": "phlegethon", "breed": "cinder"},
+	"cocytus": {"name": "Cocytus", "tier": 4, "after": "phlegethon", "breed": "cinder"},
 }
 
 
@@ -59,8 +59,8 @@ func _ready() -> void:
 		level_kind = "hub"
 	elif args.has("--level=phlegethon"):
 		level_kind = "phlegethon"
-	elif args.has("--level=forge"):
-		level_kind = "forge"
+	elif args.has("--level=cocytus"):
+		level_kind = "cocytus"
 	Game.shore_tier = int(SHORES[level_kind]["tier"]) if SHORES.has(level_kind) else 0
 	Game.in_hub = level_kind == "hub"
 	_setup_environment()
@@ -178,7 +178,7 @@ func build_level() -> void:
 	if _lava:
 		dungeon.tint_kit(Color(0.3, 0.22, 0.26), Color(0.8, 0.64, 0.68))   # unpainted gaps read as black lava rock
 	elif layout.get("tint", false):
-		dungeon.tint_kit(Color(0.62, 0.5, 0.44), Color(0.75, 0.58, 0.5))   # the forge's kit stand-in: sooty bronze-brown stone
+		dungeon.tint_kit(Color(0.42, 0.5, 0.62), Color(0.62, 0.72, 0.86))   # Cocytus's kit stand-in: cold blue-black stone and frost
 	var pits := [] if _lava else PitFire.find_pits(dungeon)
 	if not pits.is_empty():
 		var pf := PitFire.new()
@@ -263,8 +263,8 @@ func _layout() -> Dictionary:
 		return {"map": LayoutHub.MAP, "rooms": [], "enclose": LayoutHub.ENCLOSE, "paints": LayoutHub.PAINTS}
 	if level_kind == "phlegethon":
 		return {"map": LayoutPhlegethon.MAP, "rooms": LayoutPhlegethon.ROOMS, "paints": LayoutPhlegethon.PAINTS, "lava": true, "rock": LayoutPhlegethon.ROCK}
-	if level_kind == "forge":
-		return {"map": LayoutForge.MAP, "rooms": LayoutForge.ROOMS, "paints": LayoutForge.PAINTS, "enclose": LayoutForge.ENCLOSE, "tint": true}
+	if level_kind == "cocytus":
+		return {"map": LayoutCocytus.MAP, "rooms": LayoutCocytus.ROOMS, "paints": LayoutCocytus.PAINTS, "enclose": LayoutCocytus.ENCLOSE, "tint": true}
 	if level_kind == "test":
 		return {"map": LayoutTest.MAP, "rooms": LayoutTest.ROOMS}
 	var paints: Array = LayoutTemple.PAINTS_V3 if OS.get_cmdline_user_args().has("--paint-set=v3") else LayoutTemple.PAINTS

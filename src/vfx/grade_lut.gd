@@ -30,12 +30,12 @@ const PRESETS := {
 		"saturation": 1.15, "contrast": 1.22, "pivot": 0.42, "highlight_desat": 0.1,
 		"toe": 0.008, "shoulder": 0.72, "shoulder_soft": 1.0,
 	},
-	# the forge: smoky bronze, hot orange highlights, deep brown-violet shadows
-	"forge": {
-		"slope": Vector3(1.03, 0.99, 0.94), "offset": Vector3(0.0, -0.004, -0.006), "power": Vector3(1.0, 1.02, 1.04),
-		"shadow_tint": Vector3(0.016, 0.0, 0.02), "highlight_tint": Vector3(0.04, 0.018, -0.024),
-		"saturation": 1.12, "contrast": 1.2, "pivot": 0.42, "highlight_desat": 0.12,
-		"toe": 0.008, "shoulder": 0.72, "shoulder_soft": 1.0,
+	# Cocytus: icy teal shadows, pale silver highlights, gentle contrast, a little less colour
+	"cocytus": {
+		"slope": Vector3(0.96, 1.0, 1.04), "offset": Vector3(-0.004, 0.0, 0.006), "power": Vector3(1.04, 1.0, 0.97),
+		"shadow_tint": Vector3(-0.012, 0.012, 0.03), "highlight_tint": Vector3(0.008, 0.014, 0.02),
+		"saturation": 1.04, "contrast": 1.1, "pivot": 0.42, "highlight_desat": 0.18,
+		"toe": 0.01, "shoulder": 0.74, "shoulder_soft": 1.0,
 	},
 	# the hub: violet dusk, soft, a little lifted, warm lamp highlights
 	"hub": {
