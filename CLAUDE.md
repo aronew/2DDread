@@ -92,7 +92,7 @@ the lava mask drops gold plates and brazier flames; later paintings sampled firs
 game draws them on top) and writes `LayoutPhlegethon.ROCK`; `RockPatches`
 (`src/dungeon/rock_patches.gd`) lays ragged slabs of black
 basalt over them (z -13, above the paintings) with cracks, a hot seam and a short face where
-they meet lava. Rerun it after any repaint or map change. `own_clip.py` also hands every
+they meet lava. Rerun it after any repaint or map change. **Gap fixes (2026-11-29):** the owner had SOL paint stone over those cells from six guides (`docs/paint_guides/phl_fix_a..f_*`, the current view with the gaps outlined in red, prompt in the paint guide README); each was cut to its cells and their plain-floor neighbours with `tools/rooms/patch_cells.py` and imported as `assets/rooms/phl_fix_*`, listed last in `PAINTS` so they draw on top. `ROCK` is now empty (one cell, (34,48), became lava to match the narrower painted causeway). `own_clip.py` also hands every
 lava cell left unclaimed to any painting covering it, so the game's own lava never shows
 through as a square, and the unpainted kit floor is tinted near-black. The crossroads'
 east painting left out the centre island and moved the causeway two rows south, so the map

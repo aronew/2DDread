@@ -526,8 +526,8 @@ Prompt (attach `phl_fix_X_painted_now.png` + `phl_fix_X_lines.png`):
 > glowing orange edge where the new stone meets lava. Remove the red outlines. Return a PNG
 > at the same size.
 
-Import: clip each result to its gap cells (`tools/rooms/clip_paint.py`, keeping only the
-cells), import with the matching `phl_fix_X_guide.json`, add it to the end of
+Import (done 2026-11-29): `tools/rooms/patch_cells.py RESULT phl_fix_X_guide.json LAYOUT OUT.png "i,j ..."`
+cuts a result to its gap cells, import with the matching `phl_fix_X_guide.json`, add it to the end of
 `LayoutPhlegethon.PAINTS`, drop the cells from `ROCK` (or rerun
 `tools/rooms/rock_patches.py`).
 
