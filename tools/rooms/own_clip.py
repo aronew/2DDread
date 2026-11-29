@@ -58,7 +58,7 @@ def covered(n, i, j):
     X = a * (i + 0.5 - (j + 0.5)) * 128 + tx
     Y = d * (i + 0.5 + j + 0.5) * 64 + ty
     cv = covers[n]
-    return 0 <= int(X) < cv.shape[1] and 0 <= int(Y) < cv.shape[0] and cv[int(Y), int(X)] > 200
+    return 0 <= int(X) < cv.shape[1] and 0 <= int(Y) < cv.shape[0] and cv[int(Y), int(X)] > 20
 
 
 carve = {tuple(c) for c in json.load(open(sys.argv[4]))} if len(sys.argv) > 4 else set()
@@ -86,6 +86,16 @@ while q:
         if covered(n, *c):
             owner[c] = n
             q.append(c)
+
+# leftovers: lava cells no neighbouring owner's painting covers go to any painting that does
+# (else the game's own lava shows through as a square)
+for j in range(-OFF, NJ - OFF):
+    for i in range(-OFF, NI - OFF):
+        if (i, j) in owner or (i, j) in carve:
+            continue
+        cands = [n for n in names if covered(n, i, j)]
+        if cands:
+            owner[(i, j)] = min(cands, key=lambda n: (centres[n][0] - i) ** 2 + (centres[n][1] - j) ** 2)
 
 os.makedirs(out_dir, exist_ok=True)
 for n in names:

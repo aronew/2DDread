@@ -56,13 +56,13 @@ const MAP := [
 	"   :O::::::: ::       :::        ::::::::                 ::",
 	"   ::::::::::::    O::::::*::     ::: ::                ::::::",
 	"   ::::::::::::   ::::::k::::    :::::::               :::::::        ::::::::::",
-	"   k:::::::::::::: ::::::::::: :::O:::::      ::::    ::::::::       ::::::::::::",
+	"   k:::::::::::::: ::::::::::: :::O:::::      ::::    :::::::Q       ::::::::::::",
 	"   :::::X::::::  ::::: :::::::::::::::::   :::::::::  ::::::::k     ::::::::::::::",
 	"    :: :::::k:::::::k::::::::::::::::::::  :::::*::::::::::::::     ::::::::::::::",
 	"   ::::::::::::   :::::::Q:::    ::::::::   e:::::::::::::: :::     :::::::::::::",
-	"   O:::::::::::   ::::::::::     ::::::::   ::::k::::::::::::::Q    :::kO::::::::",
+	"   O:::::::::::   ::::::::::     ::::::::   ::::k::::::::::::::     :::kO::::::::",
 	"    :::::::O:::    :::::::::     ::::O:::   ::::::::  :::::::::  ::::::::::::::::",
-	"   ::::::::: :        :::::       :::::::    :::: :   ::::::::: :::: :::::::::e::",
+	"   ::::::::: :        :::::       :::::::    :::: :   ::::::::* :::: :::::::::e::",
 	"   :::::::::::                  :::::::::               ::::::::::   ::::::::::::",
 	"    ::::::::::                  :::::::::                 ::::: :      :: :: ::::",
 	"        :::::                     : :::::                   :::",
@@ -100,6 +100,10 @@ const PAINTS := [
 	"res://assets/rooms/phl_crossroads_west", "res://assets/rooms/phl_crossroads_east",
 	"res://assets/rooms/phl_gauntlet_court", "res://assets/rooms/phl_gauntlet_hall",
 	"res://assets/rooms/phl_vault", "res://assets/rooms/phl_forgegate", "res://assets/rooms/phl_throne"]
+
+## Walkable cells the paintings show as lava or leave unpainted: LavaShore lays black lava rock
+## over them so every path visibly connects (tools/rooms/rock_patches.py writes this list).
+const ROCK := [Vector2i(47, 22), Vector2i(30, 24), Vector2i(34, 27), Vector2i(13, 31), Vector2i(60, 34), Vector2i(62, 40), Vector2i(61, 41), Vector2i(62, 41), Vector2i(34, 47), Vector2i(35, 51)]
 
 const ROOMS := [
 	{

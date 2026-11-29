@@ -85,7 +85,16 @@ imported (`import_room_paint.py` keeps a painting's own alpha). `tools/rooms/lav
 LAYOUT [--fix CARVE]` lists walkable cells painted as lava: `--fix` turns rim cells into lava
 while every cell stays reachable and writes the causeway cells the paintings left out to the
 carve list (no painting keeps them, so kit stone shows). Props, columns and sinkholes were
-re-read off the grid for the repaint. The crossroads'
+re-read off the grid for the repaint. **Black rock where the paint left a gap (2026-11-29, the
+owner's call: "just add black floor to have it connect"):** `tools/rooms/rock_patches.py LAYOUT`
+finds walkable floor cells the paintings show as lava (big lava regions only: an opening of
+the lava mask drops gold plates and brazier flames; later paintings sampled first, as the
+game draws them on top) and writes `LayoutPhlegethon.ROCK`; `RockPatches`
+(`src/dungeon/rock_patches.gd`) lays ragged slabs of black
+basalt over them (z -13, above the paintings) with cracks, a hot seam and a short face where
+they meet lava. Rerun it after any repaint or map change. `own_clip.py` also hands every
+lava cell left unclaimed to any painting covering it, so the game's own lava never shows
+through as a square, and the unpainted kit floor is tinted near-black. The crossroads'
 east painting left out the centre island and moved the causeway two rows south, so the map
 follows it there. `tools/rooms/paint_coverage.py LAYOUT` lists walkable cells no painting
 covers: only the ossuary-court causeway is left (SOL painted it off the map's line), drawn

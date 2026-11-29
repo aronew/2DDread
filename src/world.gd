@@ -173,7 +173,7 @@ func build_level() -> void:
 	if _bg_rect:
 		_bg_rect.material = null   # the lava sea lives in the world now (LavaShore.sea)
 	if _lava:
-		dungeon.tint_kit(Color(0.62, 0.46, 0.56), Color(0.8, 0.64, 0.68))
+		dungeon.tint_kit(Color(0.3, 0.22, 0.26), Color(0.8, 0.64, 0.68))   # unpainted gaps read as black lava rock
 	var pits := [] if _lava else PitFire.find_pits(dungeon)
 	if not pits.is_empty():
 		var pf := PitFire.new()
@@ -201,6 +201,11 @@ func build_level() -> void:
 		ls.name = "LavaShore"
 		level_root.add_child(ls)
 		ls.setup(dungeon)
+		if layout.has("rock") and not args.has("--paint-guide"):
+			var rp := RockPatches.new()
+			rp.name = "RockPatches"
+			level_root.add_child(rp)
+			rp.setup(layout["rock"], dungeon)
 	for c in dungeon.door_cells:
 		var df := DoorField.new()
 		df.setup(c, dungeon)
@@ -252,7 +257,7 @@ func _layout() -> Dictionary:
 	if level_kind == "hub":
 		return {"map": LayoutHub.MAP, "rooms": [], "enclose": LayoutHub.ENCLOSE, "paints": LayoutHub.PAINTS}
 	if level_kind == "phlegethon":
-		return {"map": LayoutPhlegethon.MAP, "rooms": LayoutPhlegethon.ROOMS, "paints": LayoutPhlegethon.PAINTS, "lava": true}
+		return {"map": LayoutPhlegethon.MAP, "rooms": LayoutPhlegethon.ROOMS, "paints": LayoutPhlegethon.PAINTS, "lava": true, "rock": LayoutPhlegethon.ROCK}
 	if level_kind == "test":
 		return {"map": LayoutTest.MAP, "rooms": LayoutTest.ROOMS}
 	var paints: Array = LayoutTemple.PAINTS_V3 if OS.get_cmdline_user_args().has("--paint-set=v3") else LayoutTemple.PAINTS
