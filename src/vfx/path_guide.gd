@@ -83,6 +83,8 @@ func _draw() -> void:
 		var wave := 0.5 + 0.5 * sin(_t * 5.0 - k * 0.7)
 		var fade := 1.0 - float(k) / _path.size()
 		var alpha := (0.55 + 0.45 * wave) * (0.4 + 0.6 * fade)
+		if Game.dungeon.ice_at(a) > 0.2 or FrostVent.near(get_tree(), a, Iso.m(0.6)):
+			alpha *= 0.3   # dimmed over hazards (black ice, a vent's ring) so they read first
 		var s := Iso.m(0.6)
 		var side := dir.orthogonal()
 		var tip := Iso.to_screen(a + dir * s)

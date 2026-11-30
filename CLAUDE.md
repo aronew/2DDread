@@ -145,7 +145,10 @@ are listed back to front. The layout sets `paint_only_walls`: walls no painting 
 camera-side walls are not drawn at all (they still block), so near edges are the painted
 lip dropping into the dark, as in Hades. Tier 4, unlocked by the Phlegethon's portal;
 `GradeLut` preset `cocytus` (icy teal shadows, silver highlights, gentle contrast); the
-unpainted kit is tinted cold blue. The bot clears it (about 7-9 minutes).
+unpainted kit is tinted cold blue. The bot clears it (about 7-9 minutes). **Its hazards (2026-11-29):** black ice, wailing vents and the frost / shatter loop (section 3
+"Cocytus hazards", section 6 "Black ice and wailing vents"), placed by cell in the layout's
+`BLACK_ICE` and `FROST_VENTS` (not in `MAP`), built by `World._build_frost()` whenever
+`World.is_frozen_shore()`.
 
 **Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
 between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
@@ -458,6 +461,42 @@ All of this is playable, and a bot plays the whole route without errors:
     bar with phase marks; its death is a slow-motion chain of amber and magenta blasts. Sheets are
     8 directions and colour + emission only (no normal map) to keep VRAM down;
     `Enemy._update_visual` reads the direction count from the sheet.
+- **Cocytus hazards (2026-11-29; the frozen shore, `--level=forge` until it is renamed
+  `cocytus`):** they make fights more interesting, not slower.
+  - **Black ice** (`BlackIce`, `Dungeon.ice` / `Dungeon.ice_at()`, a smooth 0..1 field):
+    the gunslinger keeps only part of his grip (`Player.ICE_*`: push 42%, braking 17%,
+    turning 30%), so stops become ~1.9 m slides and turns drift wide, but input always
+    steers; a dash exits faster (`ICE_CARRY` 1.6) and that momentum bleeds off far slower,
+    the dash drift; skidding throws ice shavings and scrapes (`Player._skid`). Enemies'
+    footing is 22% (`Frost.ENEMY_GRIP`): hounds overshoot and slide past. Knockback on ice
+    keeps going (friction `ICE_FRICTION_M` 7 m/s² plus drag `ICE_DRAG` instead of the
+    floor's 55 m/s²), so a blunderbuss or heavy cleave sends a body skating; hitting a wall
+    or column at 4+ m/s is a **slam** (`Frost.wall_impact`: 10% + 2.5%/m/s of its health,
+    max 45%, elites half, stagger, chill, a crunch); a skating body that runs into another
+    passes its momentum on (bowling, `Frost.collide`).
+  - **Frost / shatter** (`src/combat/frost.gd`): frost sources (vent bursts, slams) build
+    `Enemy.chill` (slows up to 45%, pales the sprite; elites at 55%, bosses are only slowed);
+    at 100 the enemy **freezes** for 1.7 s (elites 1.1): its attack is cut off, it is a
+    block of ice (`IceBlock`, shivers and cracks before the thaw), its frontal armour is no
+    use and it slides almost freely. A **hard hit** on a frozen enemy (melee, explosion,
+    any shot with 1.5+ m/s knockback such as the blunderbuss, a hit for 20% of its health,
+    a slam credited to the player) **shatters** it: regulars die on the spot (SHATTERED,
+    two health orbs and ammo, ice burst); elites and bosses take a punish hit instead
+    (2.5x, at least 12% of their health, crit) and come out of the ice reeling. The shatter
+    is decided in `Combat.hit_enemy()` (`Frost.before_hit`), so every Build/Perk hook
+    fires; slams are credited to whoever caused the knockback (`Enemy.knock_src`). The
+    saber prefers frozen targets and never executes/punishes them (it shatters them).
+  - **Wailing vents** (`FrostVent`, layout `FROST_VENTS`): a traitor's mask in the floor on
+    a shared clock (idle 3 s, warn 1.1 s: red ring, frost sucked into the glowing mouth,
+    a rising wail; burst 0.55 s). The burst chills everything in its 2.1 m ring once:
+    enemies +110 chill (regulars freeze, elites need two) and a small outward push (frozen
+    bodies slide on the ice; only the player's blows shatter them against walls), the
+    player 9 damage and a short slow with a frost tint (`Player.apply_chill`, never a
+    freeze; dash i-frames dodge it). Lure them in, then shatter them.
+  - Sounds `ice_shatter`, `ice_crack`, `ice_freeze`, `vent_wail`, `frost_burst`, `ice_skid`
+    (`gen_sfx.py`). The bot prints `[bot] frost {...}` (freezes, shatters, slams, bowls,
+    vent hits). Dev: `--freeze-at=S` freezes every enemy at S s, `--shatter-at=S` shatters
+    every frozen one (with `--look` and `--enemy-pose`, for stills).
 - **Loot:** six rarities, stat affixes, behaviour affixes and legendary/mythic perks.
   Also inventory (Tab), XP/levels and four attributes.
 - **Dungeon:** the temple dungeon (default, section 0) and the original handcrafted test
@@ -790,6 +829,20 @@ godot --path . -- --start=gallery --depth=2 --gfx=low                 # jump to 
   outside warning rings (`SoulGeyser.danger_at`). In an enclosed level, flyers cross only
   the level's own void (pits, lake, drops), never the void outside the walls
   (`Dungeon.walk_blocked`).
+- **Black ice and wailing vents (Cocytus):** `World._build_frost()` reads
+  `LayoutForge.BLACK_ICE` (inclusive cell rectangles; only floor cells freeze) and
+  `FROST_VENTS` (`at` a floor cell, `offset` in cycles so a room's vents take turns), both
+  kept out of `MAP` so the paintings own the map. `BlackIce` draws one quad over the ice's
+  bounding box with `black_ice.gdshader` (a cell mask, linear-filtered and broken by noise
+  into a ragged frosted rim, a dark cold gloss, slow reflection streaks with a little
+  camera parallax, hairline cracks, rare glints; never red) at z -13: above the paintings,
+  under decals and telegraphs, so red rings stay readable on it. Vents draw their mask on
+  the hazards layer and their breath plume at z 1. Placement rules: ice against walls and
+  corners (that's where slams happen), never on a doorway's cell; vents off the entry paths
+  and next to the ice; neither near the exit portal. Both are left out of paint guides. The
+  bot steps out of and waits outside warning rings (`FrostVent.danger_at`, like geysers).
+  If the map changes, check the lists still sit on floor (World warns about a vent off the
+  floor).
 - **Terraces and stairs (floor levels):** the game has one flat ground plane, but at the
   2:1 camera a drop of 1.633 m (one "level") moves a point 128 px down on screen, exactly
   what one cell of depth does. So a floor one level lower is simply laid out one cell

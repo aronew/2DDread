@@ -20,6 +20,8 @@ static func hit_enemy(e, info: DamageInfo) -> float:
 	var from_player: bool = pl != null and info.source == pl
 	if from_player:
 		pl.build.before_hit(e, info)
+	if e is Enemy:
+		Frost.before_hit(e, info)   # a hard hit on a frozen enemy shatters it (Cocytus)
 	var was_alive: bool = e.alive
 	var dealt: float = e.take_damage(info)
 	if from_player:

@@ -31,6 +31,12 @@ const SHORES := {
 }
 
 
+## The frozen shore (Cocytus; its id was "forge" before the re-theme): black ice, wailing
+## vents and the frost / shatter loop are built here (_build_frost).
+func is_frozen_shore() -> bool:
+	return level_kind in ["forge", "cocytus"]
+
+
 ## What bone nests breed on this shore (hellhounds in the temple, Cinder Hounds in the Phlegethon).
 func nest_breed() -> String:
 	return String(SHORES[level_kind]["breed"]) if SHORES.has(level_kind) else "mite"
@@ -222,6 +228,8 @@ func build_level() -> void:
 		var gy := SoulGeyser.new()
 		gy.setup(gd)
 		hazards.add_child(gy)
+	if is_frozen_shore() and not OS.get_cmdline_user_args().has("--paint-guide"):
+		_build_frost()
 	if not dungeon.shock_cells.is_empty():
 		var sf := ShockFloor.new()
 		sf.setup(dungeon.shock_cells)
@@ -255,6 +263,24 @@ func build_level() -> void:
 			hub.hide_figures()   # guides show the room only: Charon, the souls and the drawn props stay out
 	if camera:
 		camera.snap()
+
+
+## Cocytus: the black-ice sheets and the wailing vents (the layout's BLACK_ICE and
+## FROST_VENTS, cell lists kept out of the map so the paintings own it). Not in paint guides,
+## which must show the room itself.
+func _build_frost() -> void:
+	var ice := BlackIce.new()
+	ice.name = "BlackIce"
+	level_root.add_child(ice)
+	ice.setup(LayoutCocytus.BLACK_ICE, dungeon)
+	for vd in LayoutCocytus.FROST_VENTS:
+		var a: Array = vd["at"]
+		if not dungeon.is_floor(Vector2i(int(a[0]), int(a[1]))):
+			push_warning("frost vent off the floor at %s" % [a])
+			continue
+		var v := FrostVent.new()
+		v.setup(vd)
+		hazards.add_child(v)
 
 
 ## Which hand-authored level to build: the temple dungeon (LayoutTemple, the owner's painted
@@ -582,6 +608,22 @@ func _parse_args() -> void:
 			for e in row:
 				if is_instance_valid(e) and e.alive:
 					e._stagger())
+	if opts.has("freeze-at"):
+		# dev (Cocytus): every enemy freezes solid at N s (Frost.freeze), to look at the ice
+		get_tree().create_timer(float(opts["freeze-at"])).timeout.connect(func():
+			for e in Game.enemies.duplicate():
+				if is_instance_valid(e) and e.alive and not e.data.boss:
+					Frost.add_chill(e, 999.0))
+	if opts.has("shatter-at"):
+		# dev: at N s a sword-hard blow from the player lands on every frozen enemy (a shatter)
+		get_tree().create_timer(float(opts["shatter-at"])).timeout.connect(func():
+			for e in Game.enemies.duplicate():
+				if is_instance_valid(e) and e.alive and e.frozen_t > 0.0:
+					var d := DamageInfo.make(30.0, DamageInfo.Type.PHYSICAL, player)
+					d.is_melee = true
+					d.direction = (e.gpos - player.gpos).normalized()
+					d.knockback = Iso.m(6.0)
+					Combat.hit_enemy(e, d))
 	if opts.has("die-at"):
 		# dev: the player drops dead after N seconds, knocked back from where he aims (to
 		# look at the death animation; with --look it plays in an empty room)

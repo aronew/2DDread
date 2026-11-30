@@ -712,11 +712,31 @@ func burning_ground(g: Vector2, radius: float, dur: float, source: Object) -> vo
 
 # ------------------------------------------------------------------ text
 
-func damage_number(g: Vector2, h_m: float, amount: float, crit: bool, color: Color) -> void:
+## `key` (e.g. the target) merges hits landing within MERGE_T into one growing number, so a
+## burst of pellets or ticks reads as one outlined figure instead of a stack.
+const MERGE_T := 0.25
+
+func damage_number(g: Vector2, h_m: float, amount: float, crit: bool, color: Color, key: Object = null) -> void:
 	if _numbers.is_empty():
 		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if key != null:
+		for old in _numbers:
+			if old.visible and old.get_meta("key", null) == key and now - float(old.get_meta("t", -9.0)) < MERGE_T:
+				amount += float(old.get_meta("amt", 0.0))
+				crit = crit or bool(old.get_meta("crit", false))
+				old.visible = false
+				var tw0: Tween = old.get_meta("tw") if old.has_meta("tw") else null
+				if tw0 and tw0.is_valid():
+					tw0.kill()
+				old.set_meta("key", null)
+				break
 	var lb: Label = _numbers[_num_i]
 	_num_i = (_num_i + 1) % _numbers.size()
+	lb.set_meta("key", key)
+	lb.set_meta("t", now)
+	lb.set_meta("amt", amount)
+	lb.set_meta("crit", crit)
 	if lb.has_meta("tw"):
 		var tw_old: Tween = lb.get_meta("tw")
 		if tw_old and tw_old.is_valid():
@@ -725,7 +745,7 @@ func damage_number(g: Vector2, h_m: float, amount: float, crit: bool, color: Col
 	lb.text = str(int(round(amount))) + ("!" if crit else "")
 	lb.label_settings = _crit_settings if crit else _num_settings
 	lb.modulate = Color(1.0, 0.78, 0.2) if crit else color
-	var sp := Iso.lift(g, h_m) + Vector2(randf_range(-26, 26), randf_range(-10, 4))
+	var sp := Iso.lift(g, h_m) + (Vector2.ZERO if key != null else Vector2(randf_range(-26, 26), randf_range(-10, 4)))
 	lb.position = sp - lb.pivot_offset
 	lb.scale = Vector2(1.6, 1.6) if crit else Vector2(1.25, 1.25)
 	var tw := lb.create_tween()

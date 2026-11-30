@@ -51,6 +51,7 @@ var near_walls := {}      # Vector2i -> true: camera-side walls; they fade out n
 ## painting covers and camera-side walls are not drawn at all (they still block): the rooms'
 ## near edges are painted as a lip dropping into the dark, as in Hades.
 var paint_only_walls := false
+var ice := {}             # Vector2i -> true: black ice (Cocytus; BlackIce fills and draws it)
 var start_cell := Vector2i.ZERO
 var exit_cell := Vector2i(-1, -1)
 var flow := {}
@@ -227,6 +228,22 @@ func _auto_floor(rng: RandomNumberGenerator) -> int:
 
 func is_floor(c: Vector2i) -> bool:
 	return floor_kind.has(c) and block.get(c, Block.NONE) == Block.NONE
+
+
+## How icy the floor is at a ground point, 0..1: the ice cells blended between cell centres
+## (bilinear), so grip fades in over half a cell at the sheet's edge like the drawn rim.
+func ice_at(g: Vector2) -> float:
+	if ice.is_empty():
+		return 0.0
+	var t := Iso.ground_to_tile(g) - Vector2(0.5, 0.5)
+	var c := Vector2i(floori(t.x), floori(t.y))
+	var f := t - Vector2(c)
+	var a := 1.0 if ice.has(c) else 0.0
+	var b := 1.0 if ice.has(c + Vector2i(1, 0)) else 0.0
+	var d := 1.0 if ice.has(c + Vector2i(0, 1)) else 0.0
+	var e := 1.0 if ice.has(c + Vector2i(1, 1)) else 0.0
+	var v := lerpf(lerpf(a, b, f.x), lerpf(d, e, f.x), f.y)
+	return smoothstep(0.3, 0.6, v)
 
 
 func _near_floor(c: Vector2i) -> bool:
