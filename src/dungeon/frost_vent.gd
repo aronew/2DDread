@@ -77,6 +77,15 @@ static func danger_at(tree: SceneTree, g: Vector2, margin := 0.0) -> FrostVent:
 	return null
 
 
+## Within a vent's ring (whatever its phase): the path guide dims its chevrons there.
+static func near(tree: SceneTree, g: Vector2, margin := 0.0) -> bool:
+	for n in tree.get_nodes_in_group("frost_vents"):
+		var v := n as FrostVent
+		if v and g.distance_to(v.at_g) < v.radius + margin:
+			return true
+	return false
+
+
 ## Seconds until the next burst starts (0 while bursting).
 func time_to_burst() -> float:
 	var u := fposmod(_t + offset, cycle())
@@ -89,18 +98,20 @@ func _process(dt: float) -> void:
 	var ph := int(st.x)
 	if ph != _phase:
 		_enter(ph)
-	if ph != 0 or _phase != 0:
+	if ph != 0 or _phase != 0 or st.y > 0.75:
 		queue_redraw()   # the mask's glow only changes while it warns and bursts
 	_warn.set_k(st.y if ph == 1 else -1.0)
 	_phase = ph
 	_k = st.y
 	match ph:
 		0:
-			_wisp -= dt
-			if _wisp <= 0.0:
-				_wisp = randf_range(0.6, 1.4)
-				VFX.emit("puff", Iso.lift(at_g, 0.1), -PI / 2, Color(0.75, 0.88, 1.0, 0.3), 0.2)
 			_plume.set_shape(0.0, 0.0)
+			if _k > 0.75:
+				# the lead-in: the grille starts to glow and frost curls out of it
+				_wisp -= dt
+				if _wisp <= 0.0:
+					_wisp = 0.18
+					VFX.emit("puff", Iso.lift(at_g, 0.1), -PI / 2, Color(0.88, 0.95, 1.0, 0.45), 0.15)
 		1:
 			# drawing breath: frost streams in from the ring's edge toward the mouth
 			_wisp -= dt
@@ -108,7 +119,7 @@ func _process(dt: float) -> void:
 				_wisp = 0.07
 				var a := randf() * TAU
 				var p := at_g + Vector2.from_angle(a) * radius * randf_range(0.7, 1.0)
-				VFX.emit("puff", Iso.lift(p, 0.15), Iso.to_screen(at_g - p).angle(), Color(0.8, 0.92, 1.0, 0.4), 0.15)
+				VFX.emit("puff", Iso.lift(p, 0.15), Iso.to_screen(at_g - p).angle(), Color(0.9, 0.96, 1.0, 0.4), 0.12)
 			_plume.set_shape(0.35 * _k, 0.5 * _k)
 		2:
 			var rise := minf(1.0, _k * 4.0)
@@ -127,17 +138,13 @@ func _enter(ph: int) -> void:
 		VFX.flash_layer(VFX.T.glow, mouth, 0.0, Color(0.5, 0.8, 1.2, 0.5), Vector2(0.6, 0.3), Vector2(2.6, 1.3), 0.3)
 		VFX.ring(at_g, radius, COLD * 0.9, 0.35, 0.15)
 		VFX.ring(at_g, radius * 0.6, Color(0.7, 0.9, 1.1), 0.25, 0.1)
-		VFX.emit("smoke", Iso.lift(at_g, 0.3), -PI / 2, Color(0.78, 0.9, 1.0, 0.55), 1.0)
+		VFX.emit("puff", Iso.lift(at_g, 0.3), -PI / 2, Color(0.9, 0.96, 1.0, 0.6), 0.8)
 		VFX.spikes(Iso.lift(at_g, 0.3), -PI / 2, 0.8, 7, 120.0, Color(1.4, 1.9, 2.4, 0.85), 0.12)
 		for k in 8:
 			# the breath rolls out along the floor to the ring's edge
 			var a := TAU * k / 8.0 + randf() * 0.4
 			var p := at_g + Vector2.from_angle(a) * radius * 0.65
-			VFX.emit("puff", Iso.lift(p, 0.1), Iso.to_screen(Vector2.from_angle(a)).angle(), Color(0.85, 0.95, 1.0, 0.55), 0.5)
-		# rime left on the floor, fading over a few seconds
-		VFX.burst_sprite(VFX.T.blobs[randi() % VFX.T.blobs.size()], Iso.to_screen(at_g), Color(0.82, 0.93, 1.0, 0.38),
-			Vector2(radius * 2.0 / 128.0, radius * 2.0 * Iso.K / 128.0), Vector2(radius * 2.3 / 128.0, radius * 2.3 * Iso.K / 128.0),
-			3.0, false, 0.0, VFX.decals)
+			VFX.emit("puff", Iso.lift(p, 0.1), Iso.to_screen(Vector2.from_angle(a)).angle(), Color(0.9, 0.96, 1.0, 0.5), 0.35)
 		VFX.shake(0.1)
 		Audio.play("frost_burst", at_g)
 
@@ -176,13 +183,20 @@ func _freeze_all() -> void:
 func _draw() -> void:
 	var r := Iso.m(MASK_M)
 	var glow := 0.0
-	if _phase == 1:
+	if _phase == 0 and _k > 0.75:
+		glow = (_k - 0.75) * 1.2   # the lead-in
+	elif _phase == 1:
 		glow = _k
 	elif _phase == 2:
 		glow = 1.0 - 0.7 * _k
-	_ellipse(r * 1.08, Color(0.02, 0.03, 0.04, 0.95))                  # ink
-	_ellipse(r, Color(0.2, 0.22, 0.25))                                 # the carved stone rim
-	_ellipse(r * 0.86, Color(0.12, 0.13, 0.15), Vector2(0, 2))          # the sunken face
+	# cel-banded carved stone: a heavy ink ring, the rim lit on its far side and shadowed
+	# on the near one, then the face sunk below it (its upper lip in shadow)
+	_ellipse(r * 1.12, Color(0.01, 0.015, 0.02, 0.97))                  # ink
+	_ellipse(r, Color(0.13, 0.145, 0.165))                              # rim, shadow band
+	_ellipse(r * 0.96, Color(0.27, 0.3, 0.33), Vector2(0, -3))          # rim, lit band
+	_ellipse(r * 0.86, Color(0.02, 0.025, 0.03), Vector2(0, 1))         # inked inner edge
+	_ellipse(r * 0.82, Color(0.08, 0.09, 0.1), Vector2(0, 2))           # the sunken face, shadow
+	_ellipse(r * 0.76, Color(0.14, 0.155, 0.17), Vector2(0, 5))         # the face, lit
 	# rim: lit on the upper left, a crack or two
 	for k in 9:
 		var a := PI * 0.85 + k * 0.12
@@ -236,13 +250,13 @@ class Warn extends Node2D:
 	func _draw() -> void:
 		if k < 0.0:
 			return
-		var red := Color(1.0, 0.16, 0.1)
-		var pulse := 0.5 + 0.5 * sin(k * 22.0)
-		_disc(radius, Color(red, 0.12))
-		_disc(radius * k, Color(red, 0.22 + 0.12 * k))
-		_ring(radius, Color(0.05, 0.0, 0.0, 0.8), 6.0)
-		_ring(radius, Color(1.3, 0.25, 0.15, 0.7 + 0.3 * pulse), 3.0 + 1.5 * pulse)
-		_ring(radius * k, Color(1.2, 0.3, 0.2, 0.55), 2.0)
+		# the fill grows toward the burst and pulses faster as it nears
+		var pulse := 0.5 + 0.5 * sin(k * k * 40.0)
+		_disc(radius, Color(0.9, 0.08, 0.05, 0.1 + 0.06 * pulse))
+		_disc(radius * k, Color(1.0, 0.14, 0.08, 0.24 + 0.14 * k * pulse))
+		_ring(radius * k, Color(1.2, 0.3, 0.18, 0.6), 2.0)
+		_ring(radius, Color(0.04, 0.0, 0.0, 0.95), 9.0)                      # bold ink rim
+		_ring(radius * 0.985, Color(1.4, 0.22, 0.12, 0.8 + 0.2 * pulse), 3.5)  # bright inner rim
 
 	func _pts(r: float) -> PackedVector2Array:
 		var pts := PackedVector2Array()

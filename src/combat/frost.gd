@@ -191,12 +191,11 @@ static func shatter_fx(g: Vector2, h_m: float, dir: Vector2, n: int, full := fal
 	IceShards.burst(g, h_m, dir, n)
 	if not full:
 		return
-	VFX.flash_layer(VFX.T.glow, Iso.to_screen(g), 0.0, Color(0.35, 0.6, 0.9, 0.35), Vector2(0.6, 0.3), Vector2(1.6, 0.8), 0.18)
-	VFX.emit("puff", Iso.lift(g, 0.3), -PI / 2, Color(0.78, 0.88, 0.98, 0.55), 0.8)
+	# a hard white core for a frame or two (small: it never covers anyone), a pale frost puff
+	# and a brief cold light on the floor
+	VFX.flash_layer(VFX.T.star, Iso.lift(g, h_m), randf() * TAU, Color(1.5, 1.6, 1.7, 1.0), Vector2(0.35, 0.35), Vector2(0.9, 0.9), 0.06)
+	VFX.emit("puff", Iso.lift(g, 0.3), -PI / 2, Color(0.9, 0.96, 1.0, 0.55), 0.6)
 	VFX.light_flash(Iso.lift(g, 0.2), Color(0.55, 0.8, 1.0), 1.1, 3.0, 0.2)
-	VFX.burst_sprite(VFX.T.blobs[randi() % VFX.T.blobs.size()], Iso.to_screen(g), Color(0.78, 0.9, 1.0, 0.4),
-		Vector2(Iso.m(1.8) / 128.0, Iso.m(1.8) * Iso.K / 128.0), Vector2(Iso.m(2.2) / 128.0, Iso.m(2.2) * Iso.K / 128.0),
-		2.2, false, 0.0, VFX.decals)
 
 
 ## A body knocked into a wall or column (Enemy._integrate). `ice` is the floor's iciness.

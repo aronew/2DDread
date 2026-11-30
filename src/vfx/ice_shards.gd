@@ -13,25 +13,32 @@ var _shards: Array = []
 var _t := 0.0
 
 
-## n shards from a body at ground point g, h_m up, thrown along gdir (ground; zero = all round).
+## n shards from a body at ground point g, h_m up, thrown along gdir (ground; zero = all
+## round) in a cone away from the blow: 2-3 big, several medium, the rest tiny. The big
+## ones come to rest and linger on the floor for a while.
 static func burst(g: Vector2, h_m: float, gdir: Vector2, n: int) -> void:
 	if VFX.fx == null or not is_instance_valid(VFX.fx):
 		return
 	var node := IceShards.new()
-	for k in n:
-		var a := randf() * TAU
-		var d := Vector2.from_angle(a)
-		if gdir != Vector2.ZERO:
-			d = (gdir.normalized() * 1.2 + d).normalized()
+	var base_a := gdir.angle() if gdir != Vector2.ZERO else 0.0
+	var spread := 0.75 if gdir != Vector2.ZERO else PI
+	var total := n + n   # the tiny chips come on top
+	for k in total:
+		var tier := 0 if k < maxi(1, n / 3) else (1 if k < n else 2)   # big, medium, tiny
+		var d := Vector2.from_angle(base_a + randf_range(-spread, spread) * (1.0 if tier < 2 else 1.3))
 		var pts := PackedVector2Array()
 		var sides := randi_range(3, 5)
-		var r := randf_range(11.0, 24.0) * (1.25 if k == 0 else 1.0)
+		var r: float = [randf_range(22.0, 32.0), randf_range(11.0, 17.0), randf_range(3.5, 6.5)][tier]
+		var stretch := randf_range(1.2, 2.0)
 		for i in sides:
 			var aa := TAU * i / sides + randf_range(-0.35, 0.35)
-			pts.append(Vector2.from_angle(aa) * r * randf_range(0.55, 1.0) * Vector2(1.0, randf_range(1.2, 1.9)))
-		node._shards.append({"g": g + Vector2.from_angle(a) * Iso.m(0.2), "z": h_m * randf_range(0.5, 1.1),
-			"v": d * Iso.m(randf_range(2.0, 5.5)), "vz": randf_range(1.5, 4.0), "rot": randf() * TAU,
-			"spin": randf_range(-9.0, 9.0), "pts": pts, "life": randf_range(0.85, 1.25), "bounced": false})
+			pts.append(Vector2.from_angle(aa) * r * randf_range(0.55, 1.0) * Vector2(1.0, stretch))
+		var speed: float = [randf_range(2.0, 4.0), randf_range(3.5, 6.5), randf_range(5.0, 9.0)][tier]
+		node._shards.append({"g": g + d * Iso.m(0.15), "z": h_m * randf_range(0.5, 1.1),
+			"v": d * Iso.m(speed), "vz": randf_range(1.5, 4.5), "rot": randf() * TAU,
+			"spin": randf_range(-12.0, 12.0) / (1.0 + float(2 - tier)), "pts": pts, "tier": tier,
+			"life": [randf_range(1.6, 2.0), randf_range(0.9, 1.3), randf_range(0.5, 0.8)][tier],
+			"bounced": false, "prev": Iso.lift(g, h_m)})
 	VFX.fx.add_child(node)
 
 
@@ -71,9 +78,15 @@ func _draw() -> void:
 		var base: Vector2 = Iso.to_screen(s["g"])
 		var at: Vector2 = Iso.lift(s["g"], s["z"])
 		var pts: PackedVector2Array = s["pts"]
+		if _t < 0.18 and s["z"] > 0.05:
+			# a short motion streak behind it in its first moments
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var back: Vector2 = at - Iso.to_screen(s["v"]).normalized() * minf(60.0, s["v"].length() * 0.08)
+			draw_line(back, at, Color(0.85, 0.95, 1.0, 0.5 * (1.0 - _t / 0.18)), 2.0 if s["tier"] < 2 else 1.0)
 		# a small shadow on the floor under it
-		draw_set_transform(base, 0.0, Vector2(1.0, 0.45))
-		draw_circle(Vector2.ZERO, 10.0, Color(0, 0, 0, 0.25 * a))
+		if s["tier"] < 2:
+			draw_set_transform(base, 0.0, Vector2(1.0, 0.45))
+			draw_circle(Vector2.ZERO, 6.0 + 6.0 * float(2 - s["tier"]), Color(0, 0, 0, 0.25 * a))
 		draw_set_transform(at, s["rot"], Vector2.ONE)
 		var n := pts.size()
 		# ink first (the shard a bit larger), then the lit half and the shaded half
