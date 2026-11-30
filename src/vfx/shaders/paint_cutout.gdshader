@@ -36,8 +36,8 @@ void fragment() {
 	float k = clamp(min(d.x, d.y) / edge, 0.0, 1.0);
 	vec4 p = texture(painting, clamp(px / paint_size, vec2(0.0), vec2(1.0)));
 	if (paint_only) {
-		// inside the painting: the painting only; outside it: nothing
-		COLOR = vec4(p.rgb, own.a * p.a * step(0.0, min(d.x, d.y))) * vcol;
+		// the painting only, fading out toward its frame edge (no hard seam); outside it: nothing
+		COLOR = vec4(p.rgb, own.a * p.a * k) * vcol;
 	} else {
 		COLOR = vec4(mix(own.rgb, p.rgb, k), own.a * mix(1.0, p.a, k)) * vcol;
 	}

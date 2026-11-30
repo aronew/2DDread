@@ -250,7 +250,7 @@ func setup(tex: Texture2D, info: Dictionary) -> void:
 	z_index = -14                      # above floor/pits/coping/bridges/AO, below decals (-12)
 	var fm := ShaderMaterial.new()
 	fm.shader = FLOOR_SHADER
-	fm.set_shader_parameter("edge", EDGE_PX)
+	fm.set_shader_parameter("edge", EDGE_PX * size_px.x / 1536.0)   # paintings may be imported above guide size
 	material = fm
 	if info.has("mask"):
 		var mk: Dictionary = info["mask"]
@@ -263,6 +263,7 @@ func setup(tex: Texture2D, info: Dictionary) -> void:
 			_mask[i] = data.substr(i, 1).hex_to_int()
 	_cut_mat = ShaderMaterial.new()
 	_cut_mat.shader = CUTOUT
+	_cut_mat.set_shader_parameter("edge", EDGE_PX * size_px.x / 1536.0)
 	_cut_mat.set_shader_parameter("painting", tex)
 	_cut_mat.set_shader_parameter("paint_size", size_px)
 	_cut_mat.set_shader_parameter("w2i_x", w2i.x)
