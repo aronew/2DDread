@@ -24,6 +24,16 @@ const SCREEN_Y_COMP := 1.3        # at the 2:1 camera a metre up/down is half th
 const TURN_RATE := 22.0           # a change of direction swings the velocity round (keeps its speed)
 const WALL_GLIDE := 0.95          # brushing a wall at a shallow angle keeps 95% of the speed
 const STICK_GAIN := 1.35          # analog sticks reach full speed at ~75% tilt
+# black ice (Cocytus): the boots keep a fraction of their grip, so he drifts but never loses
+# control. Each is the share of the normal value that is left on full ice (Dungeon.ice_at)
+const ICE_ACCEL := 0.42           # pushing off
+const ICE_BRAKE := 0.17           # stopping: about 1.9 m of slide from a full run
+const ICE_TURN := 0.3             # how fast the velocity swings round: wide, drifting turns
+const ICE_CARRY := 1.6            # a dash exits faster on ice...
+const ICE_CARRY_DECAY := 0.3      # ...and that momentum bleeds off far slower: the dash drift
+const ICE_TOP := 1.08             # a little faster at a glide
+const CHILL_SLOW := 0.4           # a frost vent's chill (1.0) slows him this much; never a freeze
+const CHILL_THAW := 0.45          # per second
 const AMMO_MAX := {"light": 420, "shells": 64, "cells": 30}
 const BACKPACK_SIZE := 24
 
@@ -70,6 +80,9 @@ var _last_fire_t := 0.0
 var _step_t := 0.0
 var _move_input := Vector2.ZERO
 var _extern_motion := Vector2.ZERO
+var chill := 0.0                  # 0..1, from frost vents (FrostVent): slows, tints him cold
+var _ice_k := 0.0                 # how icy the floor under him is, eased (Dungeon.ice_at)
+var _skid_t := 0.0
 var visual: PlayerVisual
 var input_override = null   # automated playtest driver (see BotDriver)
 
@@ -218,6 +231,11 @@ func _timers(dt: float) -> void:
 		if _launcher_t >= launcher.data.reload_time:
 			_launcher_t = 0.0
 			launcher.mag += 1
+	if chill > 0.0:
+		chill = maxf(0.0, chill - CHILL_THAW * dt)
+		visual.set_tint(chill * 0.6, Frost.ICE)
+		if randf() < dt * 6.0 * chill:
+			VFX.emit("puff", Iso.lift(gpos, randf_range(0.4, 1.4)), -PI / 2, Color(0.8, 0.92, 1.0, 0.45), 0.2)
 	_regen_delay -= dt
 	if _regen_delay <= 0.0 and hp < max_hp:
 		hp = minf(max_hp, hp + 3.0 * dt)
@@ -288,6 +306,9 @@ func _update_move(s: Dictionary, dt: float) -> void:
 		_dash_buffer = 0.0
 		_start_dash()
 	_update_streak()
+	# black ice: how slick the floor is here, eased so its edge never jerks the run
+	_ice_k = move_toward(_ice_k, Game.dungeon.ice_at(gpos), dt * 7.0)
+	var grip := 1.0 - _ice_k
 	if _dash_t > 0.0:
 		_dash_t -= dt
 		# fast at first, easing at the end, so the dash snaps out and lands
@@ -298,7 +319,7 @@ func _update_move(s: Dictionary, dt: float) -> void:
 			_afterimage_t = 0.022
 			VFX.afterimage(visual.sprites(), Color(1.5, 1.35, 1.25, 0.5), 0.26)
 		if _dash_t <= 0.0:
-			vel = _dash_dir * _max_speed() * _dir_speed(_dash_dir) * DASH_CARRY
+			vel = _dash_dir * _max_speed() * _dir_speed(_dash_dir) * lerpf(DASH_CARRY, ICE_CARRY, _ice_k)
 			_since_dash = 0.0
 			VFX.emit("smoke", Iso.lift(gpos, 0.1), (_dash_dir).angle(), Color(0.45, 0.45, 0.48, 0.45), 0.3)
 			build.on_dash(_dash_from, gpos)
@@ -310,17 +331,23 @@ func _update_move(s: Dictionary, dt: float) -> void:
 		var tl := target.length()
 		if spd > cap * 1.02 and _move_input.length() > 0.3 and vel.normalized().dot(_move_input.normalized()) > 0.3:
 			# riding the dash's momentum: steer it toward the stick, bleed the extra off gently
-			var keep := move_toward(spd, cap, Iso.m(CARRY_DECAY_M) * dt)
-			vel = vel.normalized().slerp(_move_input.normalized(), minf(1.0, dt * 9.0)) * keep
+			var keep := move_toward(spd, cap, Iso.m(CARRY_DECAY_M) * dt * lerpf(1.0, ICE_CARRY_DECAY, _ice_k))
+			vel = vel.normalized().slerp(_move_input.normalized(), minf(1.0, dt * 9.0 * lerpf(1.0, ICE_TURN, _ice_k))) * keep
 		elif tl > 1.0 and spd > Iso.m(1.5) and vel.normalized().dot(target / tl) > -0.2:
 			# turning: swing the velocity round instead of dragging it through a slow
 			# diagonal, so a change of direction keeps its speed (a reversal still brakes)
-			vel = vel.normalized().slerp(target / tl, minf(1.0, dt * TURN_RATE)) * move_toward(spd, tl, Iso.m(ACCEL_M) * dt)
+			vel = vel.normalized().slerp(target / tl, minf(1.0, dt * TURN_RATE * lerpf(1.0, ICE_TURN, _ice_k))) \
+				* move_toward(spd, tl, Iso.m(ACCEL_M) * dt * lerpf(1.0, ICE_ACCEL, _ice_k))
 		else:
-			var accel := Iso.m(ACCEL_M) if _move_input.length() > 0.05 else Iso.m(DECEL_M)
+			var pushing := _move_input.length() > 0.05
+			var accel := Iso.m(ACCEL_M) if pushing else Iso.m(DECEL_M)
 			if target.dot(vel) < 0.0:
 				accel *= 1.7
+			# on ice a push still bites (ICE_ACCEL) but letting go barely brakes (ICE_BRAKE)
+			accel *= lerpf(1.0, ICE_ACCEL if pushing and target.dot(vel) >= 0.0 else ICE_BRAKE, _ice_k)
 			vel = vel.move_toward(target, accel * dt)
+		if grip < 0.95:
+			_skid(target, dt)
 	_footsteps(dt)
 	var motion := vel * dt + _extern_motion
 	_extern_motion = Vector2.ZERO
@@ -341,6 +368,34 @@ func _update_move(s: Dictionary, dt: float) -> void:
 		var actual := (gpos - before) / dt
 		if actual.length() < vel.length() * 0.5 and _dash_t <= 0.0:
 			vel = vel.lerp(actual, 0.5)
+
+
+## Sliding on black ice: where the feet and the motion disagree (braking, turning, a dash's
+## drift), they throw up a spray of ice shavings and scrape.
+func _skid(target: Vector2, dt: float) -> void:
+	var spd := vel.length()
+	if spd < Iso.m(2.5):
+		return
+	var slip := 1.0 - clampf(vel.normalized().dot(target.normalized()), -1.0, 1.0) if target.length() > 1.0 else 1.0
+	slip *= _ice_k
+	if slip < 0.12:
+		return
+	_skid_t -= dt
+	if _skid_t > 0.0:
+		return
+	_skid_t = 0.045
+	var back := Iso.to_screen(-vel).angle()
+	VFX.emit("puff", Iso.lift(gpos, 0.05), back, Color(0.82, 0.93, 1.0, 0.5), clampf(slip * 0.6, 0.15, 0.5))
+	if randf() < 0.5:
+		VFX.emit("sparks", Iso.lift(gpos, 0.05), back, Color(1.2, 1.6, 2.0), 0.12)
+	Audio.play("ice_skid", gpos, -4.0 + slip * 3.0)
+
+
+## A frost vent's breath (FrostVent): a short chill that slows him and frosts him over.
+func apply_chill(amount: float) -> void:
+	if not alive or invulnerable():
+		return
+	chill = minf(1.0, chill + amount)
 
 
 func _footsteps(dt: float) -> void:
@@ -364,6 +419,7 @@ func _max_speed() -> float:
 	var m := 1.0
 	if w and w.charging:
 		m *= w.data.move_speed_mult
+	m *= (1.0 - CHILL_SLOW * chill) * lerpf(1.0, ICE_TOP, _ice_k)
 	return Iso.m(SPEED_M) * build.mult("move_speed_pct") * m
 
 
@@ -590,6 +646,8 @@ func revive(g: Vector2) -> void:
 	visual.revived()
 	_iframes = 2.0
 	_last_hit_dir = Vector2.ZERO
+	chill = 0.0
+	visual.set_tint(0.0, Frost.ICE)
 	spawn_at(g)
 	VFX.ring(gpos, Iso.m(3.0), Color(0.5, 0.8, 1.0), 0.5)
 

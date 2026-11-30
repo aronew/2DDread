@@ -17,6 +17,9 @@ uniform vec2 w2i_x;
 uniform vec2 w2i_y;
 uniform vec2 w2i_o;
 uniform float edge = 56.0;
+// paint_only (Cocytus, Dungeon.paint_only_walls): never the sprite's own art; outside the
+// painting the sprite is transparent
+uniform bool paint_only = false;
 
 varying vec2 world_pos;
 varying vec4 vcol;   // modulate only (in fragment(), COLOR already includes the texture)
@@ -32,7 +35,12 @@ void fragment() {
 	vec2 d = min(px, paint_size - px);
 	float k = clamp(min(d.x, d.y) / edge, 0.0, 1.0);
 	vec4 p = texture(painting, clamp(px / paint_size, vec2(0.0), vec2(1.0)));
-	COLOR = vec4(mix(own.rgb, p.rgb, k), own.a * mix(1.0, p.a, k)) * vcol;
+	if (paint_only) {
+		// the painting only, fading out toward its frame edge (no hard seam); outside it: nothing
+		COLOR = vec4(p.rgb, own.a * p.a * k) * vcol;
+	} else {
+		COLOR = vec4(mix(own.rgb, p.rgb, k), own.a * mix(1.0, p.a, k)) * vcol;
+	}
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
 

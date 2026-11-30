@@ -177,8 +177,8 @@ func _magnet(p):
 		if a > MAGNET_ARC or not Game.dungeon.has_los(p.gpos, e.gpos):
 			continue
 		var s := d / Iso.m(MAGNET_M) + a * 0.6
-		if _executable(e):
-			s -= 0.4
+		if _executable(e) or e.frozen_t > 0.0:
+			s -= 0.4   # the lunge prefers a finish: a staggered or frozen enemy
 		if s < best_s:
 			best_s = s
 			best = e
@@ -260,7 +260,7 @@ func _hit(p, e, dmg: float, stagger: float, kb_m: float, dir: Vector2, heavy: bo
 		_execute(p, e, dir)
 		return 1
 	var tough: bool = e.is_elite or e.data.boss
-	var punish: bool = e.staggered()
+	var punish: bool = e.staggered() and e.frozen_t <= 0.0   # (frozen: the blade shatters it, Frost)
 	var d := DamageInfo.make(dmg * power(p) * (PUNISH_MULT if punish else 1.0), DamageInfo.Type.PHYSICAL, p)
 	d.is_melee = true
 	d.direction = dir
@@ -287,7 +287,7 @@ func _hit(p, e, dmg: float, stagger: float, kb_m: float, dir: Vector2, heavy: bo
 
 
 func _executable(e) -> bool:
-	if not e.alive or e.data.boss or e.is_elite:
+	if not e.alive or e.data.boss or e.is_elite or e.frozen_t > 0.0:   # frozen: shattered instead
 		return false
 	if e.data.mass >= HEAVY_MASS and e.hp / e.max_hp > HEAVY_EXEC_HP:
 		return false
@@ -302,11 +302,15 @@ func _execute(p, e, dir: Vector2) -> void:
 	d.direction = dir
 	d.knockback = Iso.m(12.0)
 	d.hit_pos = at
-	VFX.impact(at, e.hit_height, -dir, "flesh", e.blood_color)
-	VFX.gore(at, e.blood_color, 1.2, dir)
+	if not VFX.frost:
+		VFX.impact(at, e.hit_height, -dir, "flesh", e.blood_color)
+		VFX.gore(at, e.blood_color, 1.2, dir)
+		VFX.screen_flash(Color(1.0, 0.55, 0.2, 0.14), 0.1)
+	# on the frozen shore the execution is one hero shape, in sequence: the saber's crescent
+	# lands first, the body bursts into ice a beat later (FrostFX.shatter, delayed), then the
+	# call-out; no extra flash or ring on top
 	Audio.play("execute", at)
 	VFX.popup(at, 2.0, "EXECUTED", Color(1.0, 0.75, 0.3), 32)
-	VFX.screen_flash(Color(1.0, 0.55, 0.2, 0.14), 0.1)
 	VFX.light_flash(Iso.lift(at, 1.0), Color(1.0, 0.6, 0.3), 2.2, 4.0, 0.2)
 	VFX.souls(at, e.hit_height, 0.8)
 	if VFX.post:

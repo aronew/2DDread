@@ -32,6 +32,9 @@ var _crit_settings: LabelSettings
 var _popup_settings: LabelSettings
 var _ready_done := false
 var particle_scale := 1.0   # graphics preset multiplier
+## True on the frozen shore (World.is_frozen_shore(), set before each level is built): kills
+## shatter into ice, impacts throw frost crystals instead of sparks and blood (FrostFX).
+var frost := false
 
 
 func _ready() -> void:
@@ -64,6 +67,8 @@ func _ready() -> void:
 	for i in 3:
 		T.splats.append(TexGen.noise_blob(128, 40 + i, 0.15, 0.55, true))
 	T.scorch = TexGen.noise_blob(128, 77, 0.6, 0.35)
+	T.ice_shards = TexGen.ice_shards()
+	T.frost = TexGen.frost_decal(128, 5)
 	_num_settings = LabelSettings.new()
 	_num_settings.font_size = 30
 	_num_settings.outline_size = 9
@@ -72,10 +77,20 @@ func _ready() -> void:
 	_crit_settings.font_size = 44
 	_crit_settings.outline_size = 11
 	_crit_settings.outline_color = Color(0.15, 0.0, 0.0, 0.95)
+	# call-outs (EXECUTED, +AMMO, CARNAGE...): the heavy Cinzel with a thick ink outline and
+	# a drop shadow, so they read over any effect
 	_popup_settings = LabelSettings.new()
 	_popup_settings.font_size = 30
-	_popup_settings.outline_size = 9
-	_popup_settings.outline_color = Color(0, 0, 0, 0.9)
+	_popup_settings.outline_size = 14
+	_popup_settings.outline_color = Color(0.02, 0.01, 0.01, 1.0)
+	_popup_settings.shadow_size = 4
+	_popup_settings.shadow_color = Color(0, 0, 0, 0.6)
+	_popup_settings.shadow_offset = Vector2(3, 4)
+	if ResourceLoader.exists("res://assets/fonts/Cinzel.ttf"):
+		var heavy := FontVariation.new()
+		heavy.base_font = load("res://assets/fonts/Cinzel.ttf")
+		heavy.variation_opentype = {"weight": 900}
+		_popup_settings.font = heavy
 
 
 ## Called by Main once the world layers exist.
@@ -117,6 +132,8 @@ func setup(fx_: Node2D, lit_: Node2D, decals_: Node2D, overlay_: Node2D) -> void
 		"grav": -140.0, "damp": [40, 80], "scale": [0.12, 0.3], "rand_life": 0.4})
 	_make_pool("debris", 8, {"amount": 16, "life": 0.9, "tex": T.shard, "spread": 80.0, "v": [200, 650],
 		"grav": 1700.0, "damp": [40, 90], "scale": [0.6, 1.5], "additive": false, "angle": true, "spin": true})
+	if frost:
+		FrostFX.make_pools(self)
 	for i in LIGHT_POOL:
 		var l := PointLight2D.new()
 		l.texture = T.light
@@ -143,7 +160,7 @@ func setup(fx_: Node2D, lit_: Node2D, decals_: Node2D, overlay_: Node2D) -> void
 		s.offset = Vector2(44, 0)
 		fx.add_child(s)
 		_flashes.append({"s": s, "t": 0.0, "dur": 0.05, "s0": Vector2.ONE, "s1": Vector2.ONE, "a": 1.0})
-	for i in 48:
+	for i in 72:   # lightning uses up to five lines per bolt
 		var ln := Line2D.new()
 		ln.material = add_mat
 		ln.width = 5.0
@@ -200,7 +217,12 @@ func _mk_particles(cfg: Dictionary) -> GPUParticles2D:
 	sct.curve = sc
 	m.scale_curve = sct
 	var g := Gradient.new()
-	if cfg.get("fade_in", false):
+	if cfg.get("twinkle", false):
+		# glints catching the light as they tumble: flare, dim, flare again
+		g.offsets = PackedFloat32Array([0.0, 0.12, 0.3, 0.45, 0.62, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.15), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.1),
+			Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0)])
+	elif cfg.get("fade_in", false):
 		g.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
 		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 	else:
@@ -217,10 +239,25 @@ func _mk_particles(cfg: Dictionary) -> GPUParticles2D:
 		m.angular_velocity_min = -720.0
 		m.angular_velocity_max = 720.0
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 6.0
+	m.emission_sphere_radius = cfg.get("radius", 6.0)
 	p.process_material = m
 	if cfg.get("additive", true):
 		p.material = add_mat
+	if cfg.has("frames"):
+		# a texture atlas of `frames` shapes side by side: each particle picks one at random
+		var cm := CanvasItemMaterial.new()
+		cm.particles_animation = true
+		cm.particles_anim_h_frames = cfg["frames"]
+		cm.particles_anim_v_frames = 1
+		cm.particles_anim_loop = false
+		if cfg.get("additive", true):
+			cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			cm.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		p.material = cm
+		m.anim_offset_min = 0.0
+		m.anim_offset_max = 1.0
+		m.anim_speed_min = 0.0
+		m.anim_speed_max = 0.0
 	return p
 
 
@@ -554,6 +591,9 @@ func impact(g: Vector2, h_m: float, normal_g: Vector2, style := "metal", color :
 	var sp := Iso.lift(g, h_m)
 	var ang := Iso.to_screen(normal_g).angle() if normal_g != Vector2.ZERO else -PI / 2
 	var rot := randf() * TAU
+	if frost and style in ["flesh", "metal", "armor"]:
+		FrostFX.impact(sp, ang, rot, style, color)
+		return
 	match style:
 		"flesh":
 			spikes(sp, ang, 1.1, 3, 46.0, Color(3.0, 2.4, 1.7, 0.9), 0.05)
@@ -633,9 +673,20 @@ func debris(g: Vector2, size: float, _count: int) -> void:
 ## where it strikes.
 const LIGHTNING_BOOST := 1.6
 
+## Layers: a wide coloured halo, the coloured bolt, a thin white-hot core inside it, one or
+## two forks breaking off toward the target, and a crackle of sparks and a star at the strike.
 func lightning(a: Vector2, b: Vector2, color: Color, width := 5.0, dur := 0.12, jag := 1.0) -> void:
 	_bolt(a, b, color * Color(0.8, 0.9, 1.2, 0.3), width * LIGHTNING_BOOST * 3.6, dur * 1.2, jag * 0.45)
 	_bolt(a, b, color, width * LIGHTNING_BOOST, dur, jag)
+	_bolt(a, b, Color(2.2, 2.3, 2.6, 0.9), maxf(1.5, width * 0.45), dur * 0.7, jag)
+	var span := b - a
+	if span.length() > 90.0:
+		for i in (2 if span.length() > 260.0 else 1):
+			var o := a + span * randf_range(0.35, 0.7)
+			var tip := o + span.rotated(randf_range(-0.9, 0.9) * (1.0 if randf() < 0.5 else -1.0)) * randf_range(0.18, 0.32)
+			_bolt(o, tip, color * Color(1, 1, 1, 0.8), width * LIGHTNING_BOOST * 0.5, dur * 0.8, jag * 0.8)
+	flash_layer(T.star, b, randf() * TAU, color * Color(1.3, 1.3, 1.3, 0.9), Vector2(0.15, 0.15), Vector2(0.45, 0.45), 0.06)
+	emit("electric", b, (b - a).angle() + PI, color * 1.5, 0.25)
 	light_flash(b, color * 0.4, 0.5, 1.8, 0.06)
 
 
@@ -712,11 +763,31 @@ func burning_ground(g: Vector2, radius: float, dur: float, source: Object) -> vo
 
 # ------------------------------------------------------------------ text
 
-func damage_number(g: Vector2, h_m: float, amount: float, crit: bool, color: Color) -> void:
+## `key` (e.g. the target) merges hits landing within MERGE_T into one growing number, so a
+## burst of pellets or ticks reads as one outlined figure instead of a stack.
+const MERGE_T := 0.25
+
+func damage_number(g: Vector2, h_m: float, amount: float, crit: bool, color: Color, key: Object = null) -> void:
 	if _numbers.is_empty():
 		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if key != null:
+		for old in _numbers:
+			if old.visible and old.get_meta("key", null) == key and now - float(old.get_meta("t", -9.0)) < MERGE_T:
+				amount += float(old.get_meta("amt", 0.0))
+				crit = crit or bool(old.get_meta("crit", false))
+				old.visible = false
+				var tw0: Tween = old.get_meta("tw") if old.has_meta("tw") else null
+				if tw0 and tw0.is_valid():
+					tw0.kill()
+				old.set_meta("key", null)
+				break
 	var lb: Label = _numbers[_num_i]
 	_num_i = (_num_i + 1) % _numbers.size()
+	lb.set_meta("key", key)
+	lb.set_meta("t", now)
+	lb.set_meta("amt", amount)
+	lb.set_meta("crit", crit)
 	if lb.has_meta("tw"):
 		var tw_old: Tween = lb.get_meta("tw")
 		if tw_old and tw_old.is_valid():
@@ -725,7 +796,7 @@ func damage_number(g: Vector2, h_m: float, amount: float, crit: bool, color: Col
 	lb.text = str(int(round(amount))) + ("!" if crit else "")
 	lb.label_settings = _crit_settings if crit else _num_settings
 	lb.modulate = Color(1.0, 0.78, 0.2) if crit else color
-	var sp := Iso.lift(g, h_m) + Vector2(randf_range(-26, 26), randf_range(-10, 4))
+	var sp := Iso.lift(g, h_m) + (Vector2.ZERO if key != null else Vector2(randf_range(-26, 26), randf_range(-10, 4)))
 	lb.position = sp - lb.pivot_offset
 	lb.scale = Vector2(1.6, 1.6) if crit else Vector2(1.25, 1.25)
 	var tw := lb.create_tween()
@@ -755,10 +826,9 @@ func popup(g: Vector2, h_m: float, text: String, color: Color, size := 30) -> vo
 	overlay.add_child(lb)
 	var tw := lb.create_tween()
 	tw.set_parallel(true)
-	if size >= 44:
-		# big call-outs (CARNAGE...) slam in
-		lb.scale = Vector2(1.6, 1.6)
-		tw.tween_property(lb, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# every call-out pops: in big, snaps back with an overshoot (the big ones slam harder)
+	lb.scale = Vector2(1.9, 1.9) if size >= 44 else Vector2(1.55, 1.55)
+	tw.tween_property(lb, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lb, "position:y", lb.position.y - 60.0, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lb, "modulate:a", 0.0, 0.4).set_delay(0.8)
 	tw.chain().tween_callback(lb.queue_free)

@@ -61,6 +61,9 @@ static func apply(paths: Array, d: Dungeon) -> Array:
 	# walls, columns and props draw the painting that shows at their base: where paintings
 	# overlap (room 4's upper and lower halves), the topmost one with something painted there
 	var with_walls := out.filter(func(r): return r.paints_walls)
+	if d.paint_only_walls:
+		for rp in out:
+			rp._cut_mat.set_shader_parameter("paint_only", true)
 	var kit_tint := _kit_tint(out)
 	for c in d.block_nodes:
 		# walls the game added around rooms (ENCLOSE) only draw paintings made with them;
@@ -69,6 +72,10 @@ static func apply(paths: Array, d: Dungeon) -> Array:
 		# already black (the wall face is painted above its base)
 		var at: Vector2 = d.block_nodes[c].position
 		var pool: Array = with_walls if d.auto_walls.has(c) else out
+		if d.paint_only_walls and d.near_walls.has(c):
+			d.block_nodes[c].visible = false
+			painted[c] = true
+			continue
 		var rp := _pick(pool, at - Vector2(0, Iso.h(1.0)))
 		if rp == null:
 			rp = _pick(pool, at)
@@ -80,7 +87,11 @@ static func apply(paths: Array, d: Dungeon) -> Array:
 				backfill_tries += 1
 				rp._backfill(c, d)
 		elif d.block.get(c, 0) == Dungeon.Block.WALL:
-			_tint_kit(d.block_nodes[c], kit_tint)
+			if d.paint_only_walls:
+				d.block_nodes[c].visible = false
+				painted[c] = true
+			else:
+				_tint_kit(d.block_nodes[c], kit_tint)
 	if not painted.is_empty():
 		d.set_painted_cells(painted)
 	for pr in d.props:
@@ -239,7 +250,7 @@ func setup(tex: Texture2D, info: Dictionary) -> void:
 	z_index = -14                      # above floor/pits/coping/bridges/AO, below decals (-12)
 	var fm := ShaderMaterial.new()
 	fm.shader = FLOOR_SHADER
-	fm.set_shader_parameter("edge", EDGE_PX)
+	fm.set_shader_parameter("edge", EDGE_PX * size_px.x / 1536.0)   # paintings may be imported above guide size
 	material = fm
 	if info.has("mask"):
 		var mk: Dictionary = info["mask"]
@@ -252,6 +263,7 @@ func setup(tex: Texture2D, info: Dictionary) -> void:
 			_mask[i] = data.substr(i, 1).hex_to_int()
 	_cut_mat = ShaderMaterial.new()
 	_cut_mat.shader = CUTOUT
+	_cut_mat.set_shader_parameter("edge", EDGE_PX * size_px.x / 1536.0)
 	_cut_mat.set_shader_parameter("painting", tex)
 	_cut_mat.set_shader_parameter("paint_size", size_px)
 	_cut_mat.set_shader_parameter("w2i_x", w2i.x)

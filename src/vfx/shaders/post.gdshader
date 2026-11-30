@@ -17,6 +17,9 @@ uniform float aspect = 1.7778;
 // the colour grade (GradeLut): a 33^3 lookup table, blended in by grade_amount
 uniform sampler3D grade_lut : filter_linear, repeat_disable;
 uniform float grade_amount = 0.0;
+// the frozen shore (PostFX.set_frost): a frosted vignette, rime creeping in from the corners
+uniform float frost = 0.0;
+uniform sampler2D frost_noise : repeat_enable, filter_linear;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -52,6 +55,19 @@ void fragment() {
 	col = mix(col, vec3(lum) * vec3(1.1, 0.85, 0.85), low_health * 0.45);
 	float vig = smoothstep(0.85, 0.25, d * (1.0 + vignette));
 	col *= mix(1.0, vig, 0.85);
+	if (frost > 0.0) {
+		// the vignette's dark goes cold indigo, and pale rime grows in from the corners: a
+		// ragged frosted band (noise) with crystal veins (ridged noise) in it
+		vec2 fuv = SCREEN_UV * vec2(aspect, 1.0);
+		float n = texture(frost_noise, fuv * 0.9 + vec2(0.0, time_s * 0.002)).r;
+		float rd = d * 1.12 + (n - 0.5) * 0.22;
+		float band = smoothstep(0.58, 0.86, rd);
+		float r1 = 1.0 - abs(texture(frost_noise, fuv * 3.1).r * 2.0 - 1.0);
+		float r2 = 1.0 - abs(texture(frost_noise, fuv * 7.3 + 0.37).r * 2.0 - 1.0);
+		float veins = pow(r1, 9.0) * 0.7 + pow(r2, 12.0) * 0.5;
+		col = mix(col, col * vec3(0.72, 0.86, 1.12) + vec3(0.0, 0.006, 0.02), smoothstep(0.3, 0.75, d) * frost);
+		col += vec3(0.42, 0.62, 0.78) * band * (0.06 + veins * 0.22) * frost;
+	}
 	float edge = smoothstep(0.35, 0.75, d);
 	col = mix(col, vec3(0.8, 0.02, 0.02), edge * clamp(damage + low_health * (0.35 + 0.25 * sin(time_s * 5.0)), 0.0, 1.0) * 0.6);
 	col = mix(col, flash_color.rgb, flash_color.a);

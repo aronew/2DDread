@@ -1,0 +1,13 @@
+{
+ "cocytus_01_rime": {"painting": "docs/paint_guides/cocytus_01_rime_painted.webp", "guide": "docs/paint_guides/cocytus_01_rime_guide.json", "own": "36,2,49,13", "fit": [1.01, 16, 0]},
+ "cocytus_02_wailing": {"painting": "docs/paint_guides/cocytus_02_wailing_painted.webp", "guide": "docs/paint_guides/cocytus_02_wailing_guide.json", "own": "36,14,49,20", "fit": [0.96, 12, -8]},
+ "cocytus_03_crypt": {"painting": "docs/paint_guides/cocytus_03_crypt_painted.webp", "guide": "docs/paint_guides/cocytus_03_crypt_guide.json", "own": "38,21,49,34", "fit": [1.02, 12, -20]},
+ "cocytus_04_traitors": {"painting": "docs/paint_guides/cocytus_04_traitors_painted.webp", "guide": "docs/paint_guides/cocytus_04_traitors_guide.json", "own": "26,35,34,46", "fit": [1.03, 42, 0]},
+ "cocytus_05_lake": {"painting": "docs/paint_guides/cocytus_05_lake_painted.webp", "guide": "docs/paint_guides/cocytus_05_lake_guide.json", "own": "35,35,49,46", "fit": [1.02, -6, -12]},
+ "cocytus_06_caina": {"painting": "docs/paint_guides/cocytus_06_caina_painted.webp", "guide": "docs/paint_guides/cocytus_06_caina_guide.json", "own": "24,9,35,21", "fit": [1.0, 16, -16]},
+ "cocytus_06b_crossing": {"painting": "docs/paint_guides/cocytus_06b_crossing_painted.webp", "guide": "docs/paint_guides/cocytus_06b_crossing_guide.json", "own": "24,22,37,34", "fit": [1.0, 4, 4]},
+ "cocytus_07_antenora": {"painting": "docs/paint_guides/cocytus_07_antenora_painted.webp", "guide": "docs/paint_guides/cocytus_07_antenora_guide.json", "own": "5,22,23,34", "fit": [1.0, 8, -24]},
+ "cocytus_08_ptolomea": {"painting": "docs/paint_guides/cocytus_08_ptolomea_painted.webp", "guide": "docs/paint_guides/cocytus_08_ptolomea_guide.json", "own": "11,35,22,50", "fit": [1.02, 6, -20]},
+ "cocytus_09_hoard": {"painting": "docs/paint_guides/cocytus_09_hoard_painted.webp", "guide": "docs/paint_guides/cocytus_09_hoard_guide.json", "own": "2,41,10,48", "fit": [0.895, 44, 45]},
+ "cocytus_10_judecca": {"painting": "docs/paint_guides/cocytus_10_judecca_painted.webp", "guide": "docs/paint_guides/cocytus_10_judecca_guide.json", "own": "1,5,19,21", "fit": [1.02, 2, -20]}
+}

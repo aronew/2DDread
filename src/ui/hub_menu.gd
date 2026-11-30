@@ -128,6 +128,12 @@ func refresh() -> void:
 				for dp in range(maxi(1, deepest - 2), deepest + 1):
 					var hp := int((Game.depth_hp_mult_at(dp, 2) - 1.0) * 100.0)
 					_row("The Phlegethon, river of fire   ·   depth %d" % dp, "the second shore: islands in a sea of lava, enemies +%d%% health" % hp, "CROSS", true, func(): _sail(dp, "phlegethon"))
+				if Meta.shores.has("cocytus"):
+					for dp in range(maxi(1, deepest - 2), deepest + 1):
+						var hp3 := int((Game.depth_hp_mult_at(dp, 4) - 1.0) * 100.0)
+						_row("Cocytus, river of wailing   ·   depth %d" % dp, "the third shore: halls of black ice where traitors freeze, enemies +%d%% health" % hp3, "CROSS", true, func(): _sail(dp, "cocytus"))
+				else:
+					_row("The Third Shore", "Past the Phlegethon. Reach its throne's portal to chart it.", "LOCKED", false, func(): pass)
 			else:
 				_row("The Second Shore", "Beyond the Weaver. Reach the temple's portal to chart it.", "LOCKED", false, func(): pass)
 

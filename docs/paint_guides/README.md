@@ -495,6 +495,109 @@ top left (`clip_paint.py ... "80,-100 80,100 -200,100 -200,-100"`), import with
 `shades_01_guide.json` as `shades_01`, and add `"res://assets/rooms/shades_01"` to
 `LayoutTemple.PAINTS`.
 
+## The third shore, Cocytus (floor-first, eleven guides, painted with an image generator)
+
+First planned as the Brazen Forge, re-themed to **Cocytus**, the frozen river of wailing.
+Built **floor-first** (the owner's idea, 2026-11-29): the layout holds only the floor, read
+off their sketch (`docs/concept/layout_sketch_forge.jpg`) with `tools/rooms/sketch_floor.py`.
+The guides show **only the floor** (`--floor-guide`, then `tools/rooms/floor_lines.py ...
+GUIDE_PNG` blacks out anything else); the painting brings the walls and everything in the
+room.
+
+| Guide | Room | `--look` | `--zoom` |
+|---|---|---|---|
+| `cocytus_01_rime` | 1 The Rime Gate (start) | 43.5,7 | 0.6 |
+| `cocytus_02_wailing` | 2 The Wailing Hall | 43,17 | 0.7 |
+| `cocytus_03_crypt` | 3 The Ice Crypt | 43.5,27.5 | 0.65 |
+| `cocytus_04_traitors` | 4 The Chained Traitors (room-only guide) | 30.5,41 | 0.65 |
+| `cocytus_05_lake` | 5 The Frozen Lake | 42.5,41 | 0.6 |
+| `cocytus_06_caina` | 6 Caina | 29.5,15.5 | 0.62 |
+| `cocytus_06b_crossing` | the central crossing (room-only guide) | 30.5,28.5 | 0.6 |
+| `cocytus_07_antenora` | 7 Antenora | 18.5,28.5 | 0.6 |
+| `cocytus_08_ptolomea` | 8 Ptolomea (room-only guide) | 18.5,43 | 0.65 |
+| `cocytus_09_hoard` | 9 The Silver Hoard (dead end) | 7,45.5 | 0.75 |
+| `cocytus_10_judecca` | 10 Judecca, the Ice Throne (finale, exit portal) | 10.5,14 | 0.5 |
+
+**How they were made (2026-11-29):** with an image generator that takes reference images,
+at 2048x1360 (3:2). Attach, in this order: `cocytus_XX_lines.png` (or `_room_lines.png`),
+`cocytus_XX_guide.png` (or `_room_guide.png`), and `cocytus_01_rime_painted.webp` as the style
+reference. A guide whose frame shows pieces of the neighbouring rooms often comes back with
+those merged into the room; `tools/rooms/room_lines.py GUIDE_JSON LAYOUT "i0,j0,i1,j1"
+OUT_LINES OUT_GUIDE [GUIDE_PNG]` draws only the room's own floor (rectangles from
+`tools/rooms/cocytus_own.json`) with its doorways left open, which fixed rooms 4, the crossing
+and 8. Then:
+
+1. Fit: `python3 tools/rooms/fit_border.py PAINTED LINES` (matches the painted silver
+   border to the outline; `fit_floor.py PAINTED GUIDE_PNG` matches floor colour, better for
+   the hoard), check with `overlay_lines.py PAINTED LINES OUT scale dx dy`, and put
+   `"fit": [scale, dx, dy]` in `tools/rooms/cocytus_own.json`.
+2. Clip: `python3 tools/rooms/room_clip.py src/dungeon/layout_cocytus.gd tools/rooms/cocytus_own.json OUT 1.3333`.
+3. Import each: `python3 tools/rooms/import_room_paint.py OUT/NAME.png OUT/NAME_guide.json NAME walls`.
+
+The room prompt (room 1's; each room swaps in its own description):
+
+> Paint a top-quality isometric video game room, matching the first reference image EXACTLY:
+> same camera angle, same framing, same floor outline. The thick black outline is the edge of
+> the walkable floor; keep that floor shape exactly where it is in the frame (the second
+> reference image shows the same floor lit plainly, at the same position). Use the third
+> reference image ONLY as the style and palette reference. Setting: COCYTUS, the frozen river
+> of wailing in the Greek underworld: a sunken ice temple. The floor is dark blue-black
+> polished stone and cracked frozen slabs with veins of pale cyan frost, worn carved meander
+> borders in tarnished silver. Tall walls stand on the floor's far (upper) edges and rise up
+> the frame: carved black basalt and blue glacial ice, frozen statues of wailing hooded
+> figures half-sunk in the walls, icicles, pale silver trim, braziers burning cold cyan
+> soulfire, frost-crusted banners. The near (lower) floor edges drop away into pure black
+> darkness with a thin frosted stone lip and small icicles. Keep the floor mostly open and
+> uncluttered for combat, only a few things at the edges. Art style: premium hand-painted 2D
+> action-RPG concept art, heavy confident black ink linework, painterly cel shading with three
+> tone bands, deep violet-blue shadows, rim light, rich saturated but dark palette (ice blue,
+> cyan, deep indigo, silver, a touch of warm gold), dramatic pools of light, high detail,
+> crisp readable shapes. No characters, no text, no UI. Everything outside the room is pure
+> black.
+
+Room themes: 2 hooded mourners sheathed in ice; 3 upright ice coffins in arched niches;
+4 traitors frozen to the neck, chained to the walls; 5 a floor of glassy black ice with
+drowned faces beneath; 6 a relief of two brothers locked in struggle; the crossing a
+compass-rose mosaic; 7 a fallen city's gates and frozen soldiers; 8 a frozen banquet;
+9 heaps of frosted silver and a guardian statue; 10 an ice throne before a three-faced
+titan frozen in a glacier, bat-like ice wings across the back wall.
+
+## Prompt for SOL: Phlegethon gap fixes (phl_fix_a .. phl_fix_f)
+
+Ten floor cells of the Phlegethon are walkable in the game but painted as lava, so the game
+lays black basalt slabs over them (`RockPatches`, `LayoutPhlegethon.ROCK`). These six frames
+are for painting real stone there instead. Each area has three files:
+
+- `phl_fix_X_painted_now.png`: the game as it looks now (the existing paintings), with the
+  gap cells **outlined in red**. Attach it as the image to edit (inpaint).
+- `phl_fix_X_lines.png`: the line art of the same frame (same camera).
+- `phl_fix_X_guide.png` / `.json`: the plain kit render and its camera, for the import.
+
+| Area | `--look` | Gap cells (i,j) | Where |
+|---|---|---|---|
+| a | 47.5,22.5 | 47,22 | ossuary, the causeway's west end |
+| b | 32.5,26 | 30,24; 34,27 | crossroads, two causeway joints |
+| c | 13.5,31.5 | 13,31 | gauntlet court, the east lip |
+| d | 60.5,34.5 | 60,34 | crossroads east wing, a corner |
+| e | 62,41 | 62,40; 61,41; 62,41 | forge gate, beside the brazier |
+| f | 35,49.5 | 34,47; 35,51 | gauntlet colonnade, two causeway steps |
+
+All at `--zoom=0.9`, 1536x1024.
+
+Prompt (attach `phl_fix_X_painted_now.png` + `phl_fix_X_lines.png`):
+
+> Edit this image. Keep everything exactly as it is (same camera, same framing, same lava,
+> rocks, props and style) except inside the red outlines. Inside each red diamond, paint
+> ashen purple basalt floor slabs that continue the stone next to it, so the island or
+> causeway reads as one unbroken walkway, with the same black ink lines, cel shading and
+> glowing orange edge where the new stone meets lava. Remove the red outlines. Return a PNG
+> at the same size.
+
+Import (done 2026-11-29): `tools/rooms/patch_cells.py RESULT phl_fix_X_guide.json LAYOUT OUT.png "i,j ..."`
+cuts a result to its gap cells, import with the matching `phl_fix_X_guide.json`, add it to the end of
+`LayoutPhlegethon.PAINTS`, drop the cells from `ROCK` (or rerun
+`tools/rooms/rock_patches.py`).
+
 ## Importing a painting
 
 ```bash

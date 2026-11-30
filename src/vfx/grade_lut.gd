@@ -30,6 +30,14 @@ const PRESETS := {
 		"saturation": 1.15, "contrast": 1.22, "pivot": 0.42, "highlight_desat": 0.1,
 		"toe": 0.008, "shoulder": 0.72, "shoulder_soft": 1.0,
 	},
+	# Cocytus, the frozen shore: icy cyan highlights, deep indigo shadows, whites that go
+	# pale blue rather than warm, a crisp contrast
+	"cocytus": {
+		"slope": Vector3(0.94, 1.0, 1.07), "offset": Vector3(-0.006, 0.0, 0.01), "power": Vector3(1.04, 1.0, 0.97),
+		"shadow_tint": Vector3(0.006, 0.004, 0.04), "highlight_tint": Vector3(-0.02, 0.012, 0.03),
+		"saturation": 1.12, "contrast": 1.32, "pivot": 0.4, "highlight_desat": 0.1,
+		"toe": 0.0, "shoulder": 0.74, "shoulder_soft": 1.0,
+	},
 	# the hub: violet dusk, soft, a little lifted, warm lamp highlights
 	"hub": {
 		"slope": Vector3(0.99, 0.98, 1.02), "offset": Vector3(0.0, 0.0, 0.004), "power": Vector3(1.0, 1.0, 0.98),

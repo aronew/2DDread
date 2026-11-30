@@ -49,3 +49,9 @@ func _ready() -> void:
 	modulate = Color(1, 1, 1, 0.8)
 	amount_ratio = clampf(VFX.particle_scale, 0.2, 1.0)
 	emitting = true
+
+
+## On the frozen shore the snow (FrostAtmosphere) takes over: no warm embers rising there.
+func set_frost(frost: bool) -> void:
+	emitting = not frost
+	visible = not frost and not OS.get_cmdline_user_args().has("--paint-guide")

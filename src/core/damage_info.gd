@@ -2,7 +2,7 @@ class_name DamageInfo
 extends RefCounted
 ## Everything a hit carries. Perks inspect and mutate this before it lands.
 
-enum Type { PHYSICAL, FIRE, SHOCK, TOXIC, EXPLOSIVE, VOID }
+enum Type { PHYSICAL, FIRE, SHOCK, TOXIC, EXPLOSIVE, VOID, FROST }
 
 const TYPE_COLORS := {
 	Type.PHYSICAL: Color(1.0, 0.92, 0.85),
@@ -11,6 +11,7 @@ const TYPE_COLORS := {
 	Type.TOXIC: Color(0.55, 1.0, 0.3),
 	Type.EXPLOSIVE: Color(1.0, 0.7, 0.3),
 	Type.VOID: Color(0.8, 0.45, 1.0),
+	Type.FROST: Color(0.62, 0.86, 1.0),
 }
 
 var amount := 0.0

@@ -550,6 +550,158 @@ def music_combat():
     return sat(out, 1.4)
 
 
+# ---------------------------------------------------------------- Cocytus (frost)
+
+def _chimes(d, freqs, decay=0.25, spread=0.0):
+    t = t_axis(d)
+    out = np.zeros(len(t))
+    for k, (f, a) in enumerate(freqs):
+        o = int(SR * spread * k)
+        tt = t[:len(t) - o]
+        out[o:] += np.sin(2 * np.pi * f * tt) * a * np.exp(-tt / decay)
+
+# ---------------------------------------------------------------- the frozen shore (Cocytus)
+
+def _ice_crack(d, n_tones=7, lo=2400, hi=9500, decay=0.09, seed=0):
+    """A cluster of short inharmonic glassy pings, each starting a little later: ice
+    splintering."""
+    r = np.random.default_rng(seed)
+    t = t_axis(d)
+    out = np.zeros(len(t))
+    for i in range(n_tones):
+        f = r.uniform(lo, hi)
+        st = r.uniform(0.0, d * 0.25) * (i / n_tones)
+        k = (t >= st).astype(float)
+        tt = np.maximum(t - st, 0)
+        out += np.sin(2 * np.pi * f * tt) * np.exp(-tt / (decay * r.uniform(0.5, 1.3))) * k * r.uniform(0.3, 1.0)
+    return out
+
+
+def ice_shatter():
+    """A block of ice bursting: a hard crack, a spray of glassy shards, a low thump."""
+    d = 1.2
+    crack = band(noise(d), 1500, 12000) * env(d, 0.0003, 0.025) * 1.4
+    crunch = band(noise(d), 600, 5000) * env(d, 0.002, 0.12) * (rng.uniform(0, 1, int(SR * d)) > 0.8) * 1.2
+    shards = _chimes(d, [(2630, 0.3), (3410, 0.25), (4180, 0.22), (5270, 0.2), (6620, 0.16), (3890, 0.18), (7400, 0.12)], 0.18, 0.018)
+    tinkle = band(noise(d), 5000, 14000) * env(d, 0.03, 0.3) * (rng.uniform(0, 1, int(SR * d)) > 0.985) * 1.8
+    thump = sweep(120, 45, d, curve=0.4) * env(d, 0.002, 0.12) * 1.1
+    return verb(sat(mix(crack, crunch, shards * 0.8, tinkle, thump), 1.6), 0.35, 0.7)
+
+
+def ice_crack():
+    """A body slammed into a wall on the ice: a sharp crack and a short crunch."""
+    d = 0.45
+    crack = band(noise(d), 2000, 13000) * env(d, 0.0003, 0.012) * 1.6
+    crunch = band(noise(d), 400, 4000) * env(d, 0.001, 0.07) * (rng.uniform(0, 1, int(SR * d)) > 0.7)
+    ping = _chimes(d, [(3150, 0.25), (4720, 0.18)], 0.06)
+    thud = sweep(150, 60, d, curve=0.4) * env(d, 0.001, 0.06)
+    return verb(sat(mix(crack, crunch, ping, thud), 1.8), 0.2, 0.35)
+
+
+def ice_freeze():
+    """Something freezing solid: a quick rising crystallisation."""
+    d = 0.5
+    t = t_axis(d)
+    rate = 30 + 90 * (t / d)
+    ticks = (np.sin(2 * np.pi * np.cumsum(rate) / SR) > 0.92).astype(float)
+    glass = band(noise(d), 4000, 13000) * ticks * env(d, 0.01, 0.3)
+    rise = _chimes(d, [(1760, 0.2), (2350, 0.18), (3140, 0.16), (4190, 0.14)], 0.12, 0.06)
+    hiss = band(noise(d), 3000, 9000) * env(d, 0.05, 0.15) * 0.3
+    return verb(mix(glass, rise, hiss), 0.3, 0.5)
+
+
+def vent_wail():
+    """A frozen traitor drawing breath to wail: a ghostly voice rising over 1.1 s, breath behind it."""
+    d = 1.15
+    t = t_axis(d)
+    vib = 1.0 + 0.025 * np.sin(2 * np.pi * (5.0 + 3.0 * t / d) * t)
+    f = (210 + 300 * (t / d) ** 1.6) * vib
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    voice = np.sin(ph) * 0.5 + np.sin(ph * 2.0) * 0.25 + np.sin(ph * 3.01) * 0.12 + 2 * ((ph / (2 * np.pi)) % 1.0 - 0.5) * 0.12
+    voice2 = np.sin(ph * 1.5 + 0.7) * 0.25
+    vowel = band(mix(voice, voice2), 300, 2600)
+    breath = band(noise(d), 800, 5000) * 0.35 * (t / d)
+    swell = (t / d) ** 1.4
+    return verb(mix(vowel, breath) * swell * np.minimum(1.0, (d - t) / 0.05), 0.45, 0.9)
+
+
+def frost_burst():
+    """The vent breathes out: a cold rushing whoosh with ice sparkle."""
+    d = 0.9
+    t = t_axis(d)
+    rush = band(noise(d), 500, 7000) * env(d, 0.01, 0.25) * 1.1
+    hi = band(noise(d), 6000, 15000) * env(d, 0.02, 0.35) * 0.6
+    low = sweep(90, 50, d, curve=0.5) * env(d, 0.005, 0.15) * 0.8
+    sparkle = _chimes(d, [(3700, 0.15), (5100, 0.12), (6300, 0.1)], 0.2, 0.05)
+    return verb(mix(rush, hi, low, sparkle), 0.3, 0.6)
+
+
+def ice_skid():
+    """Boots scraping across black ice."""
+    d = 0.22
+    t = t_axis(d)
+    scr = band(noise(d), 1800, 7000) * (0.6 + 0.4 * np.sin(2 * np.pi * 37 * t)) * env(d, 0.02, 0.08)
+    return scr * 0.8
+
+    d = 0.7
+    crack = band(noise(d), 2500, 14000) * env(d, 0.0003, 0.025) * 1.4
+    body = band(noise(d), 400, 3000) * env(d, 0.001, 0.06) * 0.6
+    pings = _ice_crack(d, 9, 2600, 9800, 0.07, seed=3) * 0.55
+    # the tinkle of shards landing a moment later
+    tinkle = _ice_crack(d, 12, 4000, 11000, 0.025, seed=5) * 0.35
+    tinkle = np.concatenate([np.zeros(int(SR * 0.12)), tinkle])[:len(crack)]
+    return verb(mix(crack, body, pings, tinkle), 0.3, 0.6)
+
+
+def ice_shatter_big():
+    d = 1.3
+    crack = band(noise(d), 1800, 14000) * env(d, 0.0003, 0.05) * 1.3
+    thud = sweep(120, 45, d, curve=0.4) * env(d, 0.002, 0.18) * 1.1
+    groan = band(sweep(260, 150, d, "saw"), 150, 1400) * env(d, 0.01, 0.12) * 0.35
+    pings = _ice_crack(d, 14, 1800, 9000, 0.12, seed=11) * 0.6
+    tinkle = _ice_crack(d, 20, 3500, 11000, 0.035, seed=13) * 0.4
+    tinkle = np.concatenate([np.zeros(int(SR * 0.18)), tinkle])[:len(crack)]
+    return verb(sat(mix(crack, thud, groan, pings, tinkle), 1.5), 0.4, 0.9)
+
+
+def wind_cocytus():
+    """A seamless loop (12 s): cold wind gusting through the ice, and far off the wailing of
+    the frozen dead (slow gliding voices with vibrato). Quiet bed under the music."""
+    d = 12.0
+    xf = 1.5
+    total = d + xf
+    t = t_axis(total)
+    n = len(t)
+    # wind: noise in two bands, swelling in slow gusts
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * t / 6.0 + 0.7) * np.sin(2 * np.pi * t / 4.0 + 0.3)
+    low = band(noise(total), 120, 700) * (0.6 + 0.4 * gust)
+    high = band(noise(total), 1200, 4200) * (0.15 + 0.35 * gust ** 2)
+    wind = low * 0.9 + high * 0.5
+    # wails: a few gliding voices, soft and far (heavy reverb, low level)
+    wail = np.zeros(n)
+    r = np.random.default_rng(21)
+    for k in range(5):
+        st = r.uniform(0.0, d - 3.5)
+        ln = r.uniform(2.5, 4.0)
+        tt = t - st
+        m = (tt >= 0) & (tt < ln)
+        f0 = r.uniform(330, 520)
+        glide = f0 * (1.0 + 0.18 * np.sin(np.pi * np.clip(tt / ln, 0, 1)) - 0.12 * np.clip(tt / ln, 0, 1))
+        vib = 1.0 + 0.012 * np.sin(2 * np.pi * 5.2 * tt)
+        ph = 2 * np.pi * np.cumsum(glide * vib * m) / SR
+        envl = np.sin(np.pi * np.clip(tt / ln, 0, 1)) ** 2 * m
+        voice = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)) * envl
+        wail += voice * r.uniform(0.5, 1.0)
+    wail = verb(band(wail, 250, 2500), 0.55, 1.2)[:n] * 0.16
+    x = wind + wail
+    # crossfade the tail into the head so the loop has no seam
+    k = int(SR * xf)
+    body = x[:int(SR * d)].copy()
+    ramp = np.linspace(0, 1, k)
+    body[:k] = body[:k] * ramp + x[int(SR * d):int(SR * d) + k] * (1 - ramp)
+    return body
+
+
 SOUNDS = {
     "rifle_fire": rifle, "shotgun_fire": shotgun, "arc_fire": arc, "rail_charge": rail_charge,
     "rail_fire": rail_fire, "launcher_fire": launcher, "reload": reload, "reload_done": reload_done,
@@ -565,6 +717,9 @@ SOUNDS = {
     "spawn": spawn, "legendary_drop": legendary_drop, "ui_click": ui_click, "elite_spawn": elite_spawn,
     "shield_break": shield_break, "sword_swing": sword_swing, "sword_heavy": sword_heavy,
     "sword_hit": sword_hit, "sword_thrust": sword_thrust, "dash": dash,
+    "ice_shatter": ice_shatter, "ice_crack": ice_crack, "ice_freeze": ice_freeze, "vent_wail": vent_wail,
+    "frost_burst": frost_burst, "ice_skid": ice_skid,
+    "ice_shatter_big": ice_shatter_big, "wind_cocytus": wind_cocytus,
 }
 
 if __name__ == "__main__":

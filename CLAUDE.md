@@ -92,7 +92,7 @@ the lava mask drops gold plates and brazier flames; later paintings sampled firs
 game draws them on top) and writes `LayoutPhlegethon.ROCK`; `RockPatches`
 (`src/dungeon/rock_patches.gd`) lays ragged slabs of black
 basalt over them (z -13, above the paintings) with cracks, a hot seam and a short face where
-they meet lava. Rerun it after any repaint or map change. `own_clip.py` also hands every
+they meet lava. Rerun it after any repaint or map change. **Gap fixes (2026-11-29):** the owner had SOL paint stone over those cells from six guides (`docs/paint_guides/phl_fix_a..f_*`, the current view with the gaps outlined in red, prompt in the paint guide README); each was cut to its cells and their plain-floor neighbours with `tools/rooms/patch_cells.py` and imported as `assets/rooms/phl_fix_*`, listed last in `PAINTS` so they draw on top. `ROCK` is now empty (one cell, (34,48), became lava to match the narrower painted causeway). `own_clip.py` also hands every
 lava cell left unclaimed to any painting covering it, so the game's own lava never shows
 through as a square, and the unpainted kit floor is tinted near-black. The crossroads'
 east painting left out the centre island and moved the causeway two rows south, so the map
@@ -114,6 +114,41 @@ temple's portal (`Meta.shores`), and the ferry lists it. Nine paint guides
 (`docs/paint_guides/phl_*`), prompt in the paint guide README: SOL paints the lava pure
 black so the game's moving lava shows. The bot clears the whole shore (about 5 minutes at
 level 1).
+
+**The third shore, COCYTUS (2026-11-29, `src/dungeon/layout_cocytus.gd`, `--level=cocytus`,
+first planned as a forge and re-themed):** the frozen river of wailing, Dante's ninth circle,
+where traitors are locked in black ice; its keeper (to come) holds the next piece of the
+contract. Ice blue, cyan, deep indigo, black basalt and silver with a touch of gold: nothing
+like the jade temple or the lava Phlegethon. From the owner's ten-room grid sketch
+(`docs/concept/layout_sketch_forge.jpg`), built **floor-first** (the owner's proposal): the
+map is only the floor, read off the sketch by `tools/rooms/sketch_floor.py` (one sketch
+square = one cell, sketch x = map i, y = j; doorways added from the sketch's door lines),
+`ENCLOSE` puts collision walls on every open edge, and the void cells between rooms are `P`
+walls. Paint guides show only the floor (`--floor-guide`; `tools/rooms/floor_lines.py
+GUIDE_JSON LAYOUT OUT [GUIDE_PNG]` draws the outline as line art). Rooms (`ROOMS` ids): 1
+`rime` the Rime Gate, 2 `wailing` the Wailing Hall, 3 `crypt` the Ice Crypt, the central
+crossing, 4 `traitors` the Chained Traitors, 5 `lake` the Frozen Lake, 6 `caina`, 7
+`antenora`, 8 `ptolomea` (named after the rounds of Cocytus), 9 `hoard` the Silver Hoard
+(optional dead end), 10 `judecca` the Ice Throne (finale, exit portal). **Painted
+(2026-11-29) with an image generator** in one style (heavy ink, cel shading, frozen hooded
+mourners in the walls, cyan soulfire braziers, silver meander borders): eleven paintings
+(`docs/paint_guides/cocytus_*_painted.webp`, guides `cocytus_*_guide/lines.png`, prompt in
+the paint guide README), each painting its own walls. Rooms whose guide shows pieces of
+the neighbours came back merged, so they were repainted from room-only guides
+(`tools/rooms/room_lines.py`, `cocytus_*_room_lines.png`). Each was fitted onto its outline
+by its painted silver border (`tools/rooms/fit_border.py`, or `fit_floor.py`; check with
+`overlay_lines.py`), then shared by `tools/rooms/room_clip.py LAYOUT tools/rooms/cocytus_own.json
+OUT 1.3333` (every floor cell to its room's painting, walls to the room in front of them,
+painted walls keep their height but never rise over another room's floor higher than the
+game's wall; output at 2048 px with a scaled camera) and imported with `walls`. `PAINTS`
+are listed back to front. The layout sets `paint_only_walls`: walls no painting covers and
+camera-side walls are not drawn at all (they still block), so near edges are the painted
+lip dropping into the dark, as in Hades. Tier 4, unlocked by the Phlegethon's portal;
+`GradeLut` preset `cocytus` (icy teal shadows, silver highlights, gentle contrast); the
+unpainted kit is tinted cold blue. The bot clears it (about 7-9 minutes). **Its hazards (2026-11-29):** black ice, wailing vents and the frost / shatter loop (section 3
+"Cocytus hazards", section 6 "Black ice and wailing vents"), placed by cell in the layout's
+`BLACK_ICE` and `FROST_VENTS` (not in `MAP`), built by `World._build_frost()` whenever
+`World.is_frozen_shore()`.
 
 **Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
 between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
@@ -426,6 +461,42 @@ All of this is playable, and a bot plays the whole route without errors:
     bar with phase marks; its death is a slow-motion chain of amber and magenta blasts. Sheets are
     8 directions and colour + emission only (no normal map) to keep VRAM down;
     `Enemy._update_visual` reads the direction count from the sheet.
+- **Cocytus hazards (2026-11-29; the frozen shore, `--level=forge` until it is renamed
+  `cocytus`):** they make fights more interesting, not slower.
+  - **Black ice** (`BlackIce`, `Dungeon.ice` / `Dungeon.ice_at()`, a smooth 0..1 field):
+    the gunslinger keeps only part of his grip (`Player.ICE_*`: push 42%, braking 17%,
+    turning 30%), so stops become ~1.9 m slides and turns drift wide, but input always
+    steers; a dash exits faster (`ICE_CARRY` 1.6) and that momentum bleeds off far slower,
+    the dash drift; skidding throws ice shavings and scrapes (`Player._skid`). Enemies'
+    footing is 22% (`Frost.ENEMY_GRIP`): hounds overshoot and slide past. Knockback on ice
+    keeps going (friction `ICE_FRICTION_M` 7 m/s² plus drag `ICE_DRAG` instead of the
+    floor's 55 m/s²), so a blunderbuss or heavy cleave sends a body skating; hitting a wall
+    or column at 4+ m/s is a **slam** (`Frost.wall_impact`: 10% + 2.5%/m/s of its health,
+    max 45%, elites half, stagger, chill, a crunch); a skating body that runs into another
+    passes its momentum on (bowling, `Frost.collide`).
+  - **Frost / shatter** (`src/combat/frost.gd`): frost sources (vent bursts, slams) build
+    `Enemy.chill` (slows up to 45%, pales the sprite; elites at 55%, bosses are only slowed);
+    at 100 the enemy **freezes** for 1.7 s (elites 1.1): its attack is cut off, it is a
+    block of ice (`IceBlock`, shivers and cracks before the thaw), its frontal armour is no
+    use and it slides almost freely. A **hard hit** on a frozen enemy (melee, explosion,
+    any shot with 1.5+ m/s knockback such as the blunderbuss, a hit for 20% of its health,
+    a slam credited to the player) **shatters** it: regulars die on the spot (SHATTERED,
+    two health orbs and ammo, ice burst); elites and bosses take a punish hit instead
+    (2.5x, at least 12% of their health, crit) and come out of the ice reeling. The shatter
+    is decided in `Combat.hit_enemy()` (`Frost.before_hit`), so every Build/Perk hook
+    fires; slams are credited to whoever caused the knockback (`Enemy.knock_src`). The
+    saber prefers frozen targets and never executes/punishes them (it shatters them).
+  - **Wailing vents** (`FrostVent`, layout `FROST_VENTS`): a traitor's mask in the floor on
+    a shared clock (idle 3 s, warn 1.1 s: red ring, frost sucked into the glowing mouth,
+    a rising wail; burst 0.55 s). The burst chills everything in its 2.1 m ring once:
+    enemies +110 chill (regulars freeze, elites need two) and a small outward push (frozen
+    bodies slide on the ice; only the player's blows shatter them against walls), the
+    player 9 damage and a short slow with a frost tint (`Player.apply_chill`, never a
+    freeze; dash i-frames dodge it). Lure them in, then shatter them.
+  - Sounds `ice_shatter`, `ice_crack`, `ice_freeze`, `vent_wail`, `frost_burst`, `ice_skid`
+    (`gen_sfx.py`). The bot prints `[bot] frost {...}` (freezes, shatters, slams, bowls,
+    vent hits). Dev: `--freeze-at=S` freezes every enemy at S s, `--shatter-at=S` shatters
+    every frozen one (with `--look` and `--enemy-pose`, for stills).
 - **Loot:** six rarities, stat affixes, behaviour affixes and legendary/mythic perks.
   Also inventory (Tab), XP/levels and four attributes.
 - **Dungeon:** the temple dungeon (default, section 0) and the original handcrafted test
@@ -485,6 +556,47 @@ All of this is playable, and a bot plays the whole route without errors:
     cool teal shadows and gold highlights; `phlegethon`: ember highlights, plum shadows;
     `hub`: violet dusk), set by `World._apply_grade()`; `--grade=none` turns it off to
     compare. Full post only (Medium/High).
+  - **The frozen shore's air and ice kills (Cocytus, 2026-11-29):** everything keys off
+    `World.is_frozen_shore()` (the one place the id is checked: `forge` or `cocytus`;
+    `--no-frost` turns it off for A/B), which sets `VFX.frost` before each level is built.
+    - `FrostAtmosphere` (`src/vfx/frost_atmosphere.gd`, built with the level, kept on the
+      camera): snow in three depths (fine flakes under the actors at z -12, a mid layer, a
+      few big out-of-focus flakes in front of the lens at z 40) plus twinkling glints, all GPU
+      particles drifting down-right with the wind. **Light design** (round 2, after a blind
+      comparison with Hades): every room gets 1-2 cracks of glacial light high in its back
+      wall, each throwing a textured beam (a Polygon2D with a streaked, dusty beam shader, z 30,
+      off on Low) down onto a soft pool of cold light, and a warm flickering brazier sconce on
+      its left wall as the warm counterpoint; the level's even overhead fill is dimmed so rooms
+      read as pools of light and dark; cold mist is banked along the base of the walls (static
+      sprites with a breathing noise shader). **Breath** puffs from the gunslinger every ~2 s
+      and from a nearby walker now and then; a quiet
+      looping **wailing wind** (`assets/audio/wind_cocytus.wav`, `gen_sfx.py`).
+    - `World._apply_mood()`: warm `AmbientMotes` off (`set_frost`), `GroundFog.set_cold`
+      (cold blue, finer grain, faster drift, kept clear around the middle of the screen where
+      the fight is), `PostFX.set_frost` (the vignette goes indigo
+      and pale rime with crystal veins creeps in from the corners; the lite shader only cools
+      and frosts the rim), CanvasModulate a touch cooler, grade preset `cocytus` (cyan
+      highlights, indigo shadows, pale-blue whites). Shore names are announced in ice blue,
+      and sailing there flashes cold blue instead of soul-green.
+    - `FrostFX` (`src/vfx/frost_fx.gd`, pools made only on that shore): a kill **shatters**:
+      the body freezes pale cyan and dissolves in 0.2 s while inked ice shards (`TexGen.
+      ice_shards`, a 4-frame atlas picked per particle) tumble out along the blow and up,
+      glints twinkle, frost dust puffs, a cold star pop, ring and light, `ice_shatter(_big)`
+      sounds, and hoarfrost (`TexGen.frost_decal`) is left on the floor (a full bloom under
+      heavies and elites, a faint dusting under the rest). Bullet hits throw six-pointed
+      frost crystals and a cold glint instead of sparks and blood (wall hits keep some of the
+      gun's colour). No white-outs: frost pops are cyan, not white, and their rings are half a
+      body wide. Executions are sequenced (the saber's crescent, then the ice bursts 0.07 s
+      later, no extra ring or flash).
+    - Everywhere: an enemy's hit flash is capped at 32% (`Enemy.FLASH_CAP`, ~2 frames) and never
+      covers the ink outline (`entity.gdshader`), so a hit enemy stays readable (pale cyan on
+      the frozen shore). Lightning has a white-hot core, forks and a strike spark. Banners sit
+      high (9.5% down) and fade in 2.1 s; the controls line hides during fights; call-outs
+      (`VFX.popup`) use heavy Cinzel with a thick ink outline and always scale-pop. Enemy shots (`shard`, `acid`) and
+      energy hits are unchanged. `--frost-test=S` fires three shatters and three impacts at
+      S s and freezes time mid-burst, for stills.
+    - Software-rendered screenshots (lavapipe) look far too dark with HDR 2D on: take them
+      with `--gfx=high --g-hdr=false` (the auto preset there is Low: no fog, shafts or full post).
   - Normal-mapped dynamic 2D lights.
   - Green soul-fire abyss shader.
   - Procedural SFX and layered music.
@@ -758,6 +870,20 @@ godot --path . -- --start=gallery --depth=2 --gfx=low                 # jump to 
   outside warning rings (`SoulGeyser.danger_at`). In an enclosed level, flyers cross only
   the level's own void (pits, lake, drops), never the void outside the walls
   (`Dungeon.walk_blocked`).
+- **Black ice and wailing vents (Cocytus):** `World._build_frost()` reads
+  `LayoutForge.BLACK_ICE` (inclusive cell rectangles; only floor cells freeze) and
+  `FROST_VENTS` (`at` a floor cell, `offset` in cycles so a room's vents take turns), both
+  kept out of `MAP` so the paintings own the map. `BlackIce` draws one quad over the ice's
+  bounding box with `black_ice.gdshader` (a cell mask, linear-filtered and broken by noise
+  into a ragged frosted rim, a dark cold gloss, slow reflection streaks with a little
+  camera parallax, hairline cracks, rare glints; never red) at z -13: above the paintings,
+  under decals and telegraphs, so red rings stay readable on it. Vents draw their mask on
+  the hazards layer and their breath plume at z 1. Placement rules: ice against walls and
+  corners (that's where slams happen), never on a doorway's cell; vents off the entry paths
+  and next to the ice; neither near the exit portal. Both are left out of paint guides. The
+  bot steps out of and waits outside warning rings (`FrostVent.danger_at`, like geysers).
+  If the map changes, check the lists still sit on floor (World warns about a vent off the
+  floor).
 - **Terraces and stairs (floor levels):** the game has one flat ground plane, but at the
   2:1 camera a drop of 1.633 m (one "level") moves a point 128 px down on screen, exactly
   what one cell of depth does. So a floor one level lower is simply laid out one cell
