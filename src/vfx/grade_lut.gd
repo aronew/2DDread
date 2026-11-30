@@ -42,8 +42,8 @@ const PRESETS := {
 	"cocytus": {
 		"slope": Vector3(0.94, 1.0, 1.07), "offset": Vector3(-0.006, 0.0, 0.01), "power": Vector3(1.04, 1.0, 0.97),
 		"shadow_tint": Vector3(0.006, 0.004, 0.04), "highlight_tint": Vector3(-0.02, 0.012, 0.03),
-		"saturation": 1.06, "contrast": 1.2, "pivot": 0.42, "highlight_desat": 0.16,
-		"toe": 0.01, "shoulder": 0.72, "shoulder_soft": 1.0,
+		"saturation": 1.12, "contrast": 1.32, "pivot": 0.4, "highlight_desat": 0.1,
+		"toe": 0.0, "shoulder": 0.74, "shoulder_soft": 1.0,
 	},
 	# the hub: violet dusk, soft, a little lifted, warm lamp highlights
 	"hub": {

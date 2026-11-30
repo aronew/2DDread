@@ -37,6 +37,7 @@ var affixes: Array = []
 var shield := 0.0
 var shield_max := 0.0
 var blood_color := Color.RED
+const FLASH_CAP := 0.32   # the most a hit flash covers the body
 var impact_style := "flesh"
 
 var state: int = S.SPAWN
@@ -363,7 +364,8 @@ func _update_visual(dt: float) -> void:
 	var fl := _flash
 	if state == S.STAGGER:
 		fl = maxf(fl, 0.25 + 0.2 * sin(state_t * 30.0))
-	_set_param("flash", snappedf(fl, 0.02))
+	# capped: a hit tints the body, it never whites it out (the ink and the rim stay readable)
+	_set_param("flash", snappedf(minf(fl, FLASH_CAP), 0.02))
 	var tint_a := 0.0
 	var tint_c := Color.WHITE
 	if status.has(&"shock"):
@@ -642,13 +644,14 @@ func die(info: DamageInfo) -> void:
 	_death_spin = randf_range(2.5, 5.0) * (1.0 if randf() < 0.5 else -1.0) / sqrt(maxf(0.5, data.mass))
 	_hit_punch = 1.0
 	var core := Iso.lift(gpos, hit_height)
-	VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(3.2, 3.0, 2.6, 1.0), Vector2(0.4, 0.4) * size, Vector2(1.6, 1.6) * size, 0.14)
+	if not VFX.frost:
+		VFX.flash_layer(VFX.T.star6, core, randf() * TAU, Color(3.2, 3.0, 2.6, 1.0), Vector2(0.4, 0.4) * size, Vector2(1.6, 1.6) * size, 0.14)
 	VFX.soul_streaks(core, clampi(int(2 + size * 2.0), 2, 8))
 	if VFX.frost:
 		# the frozen shore: the body freezes white-blue and bursts into ice (FrostFX)
-		FrostFX.shatter(gpos, hit_height, size, info.direction, big)
+		FrostFX.shatter(gpos, hit_height, size, info.direction, big, 0.07 if info.execute else 0.0)
 		mat.set_shader_parameter("dissolve_color", FrostFX.ICE)
-		mat.set_shader_parameter("flash", 0.85)   # frozen solid for the blink before it bursts
+		mat.set_shader_parameter("flash", 0.35)   # frosted over for the blink before it bursts
 		_death_vel *= 0.3
 	else:
 		VFX.flash_layer(VFX.T.glow, core, 0.0, blood_color * Color(2.4, 2.4, 2.4, 0.9), Vector2(0.5, 0.5) * size, Vector2(2.2, 2.0) * size, 0.22)

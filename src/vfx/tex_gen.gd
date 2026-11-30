@@ -215,53 +215,76 @@ static func flash_core(seed_: int, size := 64) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## Ice shards for the frozen shore's shatter kills: an atlas of 4 slivers (32 px each, side
-## by side), inked like the paintings: a dark outline, two flat facets (a pale lit face and
-## a deeper blue one) and a white glint along the lit edge. Particles pick a frame at random.
+## Ice shards for the frozen shore's shatter kills: an atlas of 6 crystal slivers (48 px
+## each, side by side), inked like the paintings: a heavy dark outline, faceted like cut
+## crystal (a fan of facets from an off-centre apex, each shaded by how it faces the light
+## from the upper left, quantised to three cel bands: deep indigo-blue, mid ice, pale lit),
+## thin ink lines between facets and a white glint on the edges facing the light.
+## Particles pick a frame at random.
 static func ice_shards() -> Texture2D:
-	var fw := 32
-	var n := 4
-	var img := Image.create(fw * n, fw, false, Image.FORMAT_RGBA8)
+	var fw := 48
 	var shapes := [
-		[Vector2(16, 1), Vector2(22, 10), Vector2(18, 30), Vector2(11, 14)],
-		[Vector2(4, 8), Vector2(27, 3), Vector2(30, 12), Vector2(9, 22)],
-		[Vector2(14, 2), Vector2(26, 18), Vector2(15, 30), Vector2(5, 17)],
-		[Vector2(3, 26), Vector2(12, 4), Vector2(21, 6), Vector2(29, 28), Vector2(16, 22)],
+		[Vector2(24, 2), Vector2(33, 15), Vector2(28, 45), Vector2(16, 22)],
+		[Vector2(4, 13), Vector2(40, 4), Vector2(45, 18), Vector2(13, 33)],
+		[Vector2(21, 3), Vector2(39, 26), Vector2(22, 45), Vector2(7, 25)],
+		[Vector2(4, 40), Vector2(17, 6), Vector2(32, 9), Vector2(44, 42), Vector2(24, 33)],
+		[Vector2(10, 10), Vector2(38, 14), Vector2(30, 30), Vector2(12, 38)],
+		[Vector2(22, 4), Vector2(30, 10), Vector2(26, 44), Vector2(19, 30)],
 	]
-	var ink := Color(0.04, 0.06, 0.12, 1.0)
-	var lit := Color(0.86, 0.97, 1.0, 1.0)
-	var deep := Color(0.36, 0.62, 0.86, 1.0)
+	var n := shapes.size()
+	var img := Image.create(fw * n, fw, false, Image.FORMAT_RGBA8)
+	var ink := Color(0.03, 0.04, 0.1, 1.0)
+	var bands := [Color(0.18, 0.3, 0.58), Color(0.45, 0.72, 0.92), Color(0.82, 0.95, 1.0)]
+	var light := Vector2(-0.7, -0.7).normalized()
 	for k in n:
 		var pts := PackedVector2Array(shapes[k])
+		var m := pts.size()
 		var c := Vector2.ZERO
 		for q in pts:
 			c += q
-		c /= pts.size()
-		# the facet split: a line through the centre, the side toward the upper left is lit
-		var a0: Vector2 = pts[0]
-		var a2: Vector2 = pts[2]
-		var split := (a2 - a0).normalized()
+		c /= m
+		var apex := c + (pts[0] - c) * 0.25   # the facets meet a little toward the tip
 		for y in fw:
 			for x in fw:
 				var p := Vector2(x + 0.5, y + 0.5)
 				var inside := Geometry2D.is_point_in_polygon(p, pts)
 				var d := 99.0
-				for i in pts.size():
-					var e := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])
-					d = minf(d, p.distance_to(e))
-				if not inside and d > 1.6:
+				var near_e := 0
+				for i in m:
+					var e := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % m])
+					var dd := p.distance_to(e)
+					if dd < d:
+						d = dd
+						near_e = i
+				if not inside and d > 2.6:
 					continue
 				var col: Color
-				if not inside or d < 1.5:
+				var a := 1.0 if inside else clampf(2.6 - d, 0.0, 1.0)
+				if not inside or d < 2.2:
 					col = ink
 				else:
-					var side := split.cross(p - c)
-					col = lit if side < 0.0 else deep
-					# a soft gradient across each facet so they read as glassy, not flat paper
-					col = col.lerp(Color.WHITE, clampf(1.0 - (p - pts[0]).length() / 30.0, 0.0, 1.0) * 0.35)
-					if d < 3.0 and side < 0.0:
-						col = Color(1, 1, 1, 1)   # the glint along the lit edge
-				var a := 1.0 if inside else clampf(1.6 - d, 0.0, 1.0)
+					# which facet: the fan sector (apex, pts[i], pts[i+1]) holding p
+					var f := 0
+					var spoke := 99.0
+					for i in m:
+						if Geometry2D.point_is_inside_triangle(p, apex, pts[i], pts[(i + 1) % m]):
+							f = i
+						var sp := Geometry2D.get_closest_point_to_segment(p, apex, pts[i])
+						spoke = minf(spoke, p.distance_to(sp))
+					var ed: Vector2 = pts[(f + 1) % m] - pts[f]
+					var nrm := Vector2(ed.y, -ed.x).normalized()
+					if nrm.dot((pts[f] + pts[(f + 1) % m]) * 0.5 - c) < 0.0:
+						nrm = -nrm   # outward, whatever the winding
+					var lit := nrm.dot(light) * 0.5 + 0.5
+					col = bands[clampi(int(lit * 3.0), 0, 2)]
+					if spoke < 0.9:
+						col = col.lerp(ink, 0.55)   # thin ink between facets
+					var en: Vector2 = pts[(near_e + 1) % m] - pts[near_e]
+					var enrm := Vector2(en.y, -en.x).normalized()
+					if enrm.dot((pts[near_e] + pts[(near_e + 1) % m]) * 0.5 - c) < 0.0:
+						enrm = -enrm
+					if d < 4.0 and enrm.dot(light) > 0.3:
+						col = Color(1, 1, 1)        # the glint along an edge facing the light
 				img.set_pixel(k * fw + x, y, Color(col.r, col.g, col.b, a))
 	return ImageTexture.create_from_image(img)
 

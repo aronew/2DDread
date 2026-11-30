@@ -508,14 +508,18 @@ All of this is playable, and a bot plays the whole route without errors:
     - `FrostAtmosphere` (`src/vfx/frost_atmosphere.gd`, built with the level, kept on the
       camera): snow in three depths (fine flakes under the actors at z -12, a mid layer, a
       few big out-of-focus flakes in front of the lens at z 40) plus twinkling glints, all GPU
-      particles drifting down-right with the wind; faint cyan-to-violet **aurora light shafts**
-      slanting from the upper left (one world-space shader quad, z 36, additive, off on Low);
-      a cold **soul-light pool** (tier-1 light + faint floor glow) at a third and two thirds of
-      every room's back wall, and the level's own lights pulled to ice-blue/cyan; **breath**
-      puffs from the gunslinger every ~2 s and from a nearby walker now and then; a quiet
+      particles drifting down-right with the wind. **Light design** (round 2, after a blind
+      comparison with Hades): every room gets 1-2 cracks of glacial light high in its back
+      wall, each throwing a textured beam (a Polygon2D with a streaked, dusty beam shader, z 30,
+      off on Low) down onto a soft pool of cold light, and a warm flickering brazier sconce on
+      its left wall as the warm counterpoint; the level's even overhead fill is dimmed so rooms
+      read as pools of light and dark; cold mist is banked along the base of the walls (static
+      sprites with a breathing noise shader). **Breath** puffs from the gunslinger every ~2 s
+      and from a nearby walker now and then; a quiet
       looping **wailing wind** (`assets/audio/wind_cocytus.wav`, `gen_sfx.py`).
     - `World._apply_mood()`: warm `AmbientMotes` off (`set_frost`), `GroundFog.set_cold`
-      (pale ice-blue, thicker, faster drift), `PostFX.set_frost` (the vignette goes indigo
+      (cold blue, finer grain, faster drift, kept clear around the middle of the screen where
+      the fight is), `PostFX.set_frost` (the vignette goes indigo
       and pale rime with crystal veins creeps in from the corners; the lite shader only cools
       and frosts the rim), CanvasModulate a touch cooler, grade preset `cocytus` (cyan
       highlights, indigo shadows, pale-blue whites). Shore names are announced in ice blue,
@@ -527,7 +531,14 @@ All of this is playable, and a bot plays the whole route without errors:
       sounds, and hoarfrost (`TexGen.frost_decal`) is left on the floor (a full bloom under
       heavies and elites, a faint dusting under the rest). Bullet hits throw six-pointed
       frost crystals and a cold glint instead of sparks and blood (wall hits keep some of the
-      gun's colour); enemies' hit flash is pale cyan. Enemy shots (`shard`, `acid`) and
+      gun's colour). No white-outs: frost pops are cyan, not white, and their rings are half a
+      body wide. Executions are sequenced (the saber's crescent, then the ice bursts 0.07 s
+      later, no extra ring or flash).
+    - Everywhere: an enemy's hit flash is capped at 32% (`Enemy.FLASH_CAP`, ~2 frames) and never
+      covers the ink outline (`entity.gdshader`), so a hit enemy stays readable (pale cyan on
+      the frozen shore). Lightning has a white-hot core, forks and a strike spark. Banners sit
+      high (9.5% down) and fade in 2.1 s; the controls line hides during fights; call-outs
+      (`VFX.popup`) use heavy Cinzel with a thick ink outline and always scale-pop. Enemy shots (`shard`, `acid`) and
       energy hits are unchanged. `--frost-test=S` fires three shatters and three impacts at
       S s and freezes time mid-burst, for stills.
     - Software-rendered screenshots (lavapipe) look far too dark with HDR 2D on: take them

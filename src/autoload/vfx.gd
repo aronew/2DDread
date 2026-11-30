@@ -77,10 +77,20 @@ func _ready() -> void:
 	_crit_settings.font_size = 44
 	_crit_settings.outline_size = 11
 	_crit_settings.outline_color = Color(0.15, 0.0, 0.0, 0.95)
+	# call-outs (EXECUTED, +AMMO, CARNAGE...): the heavy Cinzel with a thick ink outline and
+	# a drop shadow, so they read over any effect
 	_popup_settings = LabelSettings.new()
 	_popup_settings.font_size = 30
-	_popup_settings.outline_size = 9
-	_popup_settings.outline_color = Color(0, 0, 0, 0.9)
+	_popup_settings.outline_size = 14
+	_popup_settings.outline_color = Color(0.02, 0.01, 0.01, 1.0)
+	_popup_settings.shadow_size = 4
+	_popup_settings.shadow_color = Color(0, 0, 0, 0.6)
+	_popup_settings.shadow_offset = Vector2(3, 4)
+	if ResourceLoader.exists("res://assets/fonts/Cinzel.ttf"):
+		var heavy := FontVariation.new()
+		heavy.base_font = load("res://assets/fonts/Cinzel.ttf")
+		heavy.variation_opentype = {"weight": 900}
+		_popup_settings.font = heavy
 
 
 ## Called by Main once the world layers exist.
@@ -150,7 +160,7 @@ func setup(fx_: Node2D, lit_: Node2D, decals_: Node2D, overlay_: Node2D) -> void
 		s.offset = Vector2(44, 0)
 		fx.add_child(s)
 		_flashes.append({"s": s, "t": 0.0, "dur": 0.05, "s0": Vector2.ONE, "s1": Vector2.ONE, "a": 1.0})
-	for i in 48:
+	for i in 72:   # lightning uses up to five lines per bolt
 		var ln := Line2D.new()
 		ln.material = add_mat
 		ln.width = 5.0
@@ -663,9 +673,20 @@ func debris(g: Vector2, size: float, _count: int) -> void:
 ## where it strikes.
 const LIGHTNING_BOOST := 1.6
 
+## Layers: a wide coloured halo, the coloured bolt, a thin white-hot core inside it, one or
+## two forks breaking off toward the target, and a crackle of sparks and a star at the strike.
 func lightning(a: Vector2, b: Vector2, color: Color, width := 5.0, dur := 0.12, jag := 1.0) -> void:
 	_bolt(a, b, color * Color(0.8, 0.9, 1.2, 0.3), width * LIGHTNING_BOOST * 3.6, dur * 1.2, jag * 0.45)
 	_bolt(a, b, color, width * LIGHTNING_BOOST, dur, jag)
+	_bolt(a, b, Color(2.2, 2.3, 2.6, 0.9), maxf(1.5, width * 0.45), dur * 0.7, jag)
+	var span := b - a
+	if span.length() > 90.0:
+		for i in (2 if span.length() > 260.0 else 1):
+			var o := a + span * randf_range(0.35, 0.7)
+			var tip := o + span.rotated(randf_range(-0.9, 0.9) * (1.0 if randf() < 0.5 else -1.0)) * randf_range(0.18, 0.32)
+			_bolt(o, tip, color * Color(1, 1, 1, 0.8), width * LIGHTNING_BOOST * 0.5, dur * 0.8, jag * 0.8)
+	flash_layer(T.star, b, randf() * TAU, color * Color(1.3, 1.3, 1.3, 0.9), Vector2(0.15, 0.15), Vector2(0.45, 0.45), 0.06)
+	emit("electric", b, (b - a).angle() + PI, color * 1.5, 0.25)
 	light_flash(b, color * 0.4, 0.5, 1.8, 0.06)
 
 
@@ -785,10 +806,9 @@ func popup(g: Vector2, h_m: float, text: String, color: Color, size := 30) -> vo
 	overlay.add_child(lb)
 	var tw := lb.create_tween()
 	tw.set_parallel(true)
-	if size >= 44:
-		# big call-outs (CARNAGE...) slam in
-		lb.scale = Vector2(1.6, 1.6)
-		tw.tween_property(lb, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# every call-out pops: in big, snaps back with an overshoot (the big ones slam harder)
+	lb.scale = Vector2(1.9, 1.9) if size >= 44 else Vector2(1.55, 1.55)
+	tw.tween_property(lb, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lb, "position:y", lb.position.y - 60.0, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lb, "modulate:a", 0.0, 0.4).set_delay(0.8)
 	tw.chain().tween_callback(lb.queue_free)

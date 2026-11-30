@@ -302,11 +302,15 @@ func _execute(p, e, dir: Vector2) -> void:
 	d.direction = dir
 	d.knockback = Iso.m(12.0)
 	d.hit_pos = at
-	VFX.impact(at, e.hit_height, -dir, "flesh", e.blood_color)
-	VFX.gore(at, e.blood_color, 1.2, dir)
+	if not VFX.frost:
+		VFX.impact(at, e.hit_height, -dir, "flesh", e.blood_color)
+		VFX.gore(at, e.blood_color, 1.2, dir)
+		VFX.screen_flash(Color(1.0, 0.55, 0.2, 0.14), 0.1)
+	# on the frozen shore the execution is one hero shape, in sequence: the saber's crescent
+	# lands first, the body bursts into ice a beat later (FrostFX.shatter, delayed), then the
+	# call-out; no extra flash or ring on top
 	Audio.play("execute", at)
 	VFX.popup(at, 2.0, "EXECUTED", Color(1.0, 0.75, 0.3), 32)
-	VFX.screen_flash(Color(1.0, 0.55, 0.2, 0.14), 0.1)
 	VFX.light_flash(Iso.lift(at, 1.0), Color(1.0, 0.6, 0.3), 2.2, 4.0, 0.2)
 	VFX.souls(at, e.hit_height, 0.8)
 	if VFX.post:
