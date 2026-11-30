@@ -369,8 +369,8 @@ func _update_visual(dt: float) -> void:
 	var tint_a := 0.0
 	var tint_c := Color.WHITE
 	if status.has(&"shock"):
-		tint_a = 0.45
-		tint_c = Color(0.5, 0.7, 1.0)
+		tint_a = 0.28   # shocked: a blue cast, not a white-out (the body must stay readable)
+		tint_c = Color(0.45, 0.65, 1.0)
 	elif status.has(&"burn"):
 		tint_a = 0.4
 		tint_c = Color(1.0, 0.5, 0.2)
