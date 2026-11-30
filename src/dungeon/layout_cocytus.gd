@@ -11,6 +11,8 @@ extends RefCounted
 ## the floor (statues, pillars, braziers) becomes a column or prop cell. Paint guides show
 ## only the floor (--floor-guide): docs/paint_guides/cocytus_*.
 ## Solid blocks between rooms that the floor encloses are walls (`P`), not soul-fire pits.
+## `O` cells stand under things painted on the floor (Caina's broken altar, Judecca's ice
+## throne and its braziers), so they block.
 ## Rooms keep the sketch's numbers as the order of play: 1 -> 2 -> 3 (doors) -> the central
 ## crossing -> 4 -> 5 (through a door) -> 6 (north of the crossing) -> 7 -> 8 -> 9 (a dead
 ## end, optional) -> 10, Judecca, the finale with the exit portal. Rooms 6-8 and 10 are named
@@ -38,10 +40,10 @@ const MAP := [
 	"                                    :::::::::",
 	"                                    :::::::::::::",
 	"         :                          :::::::S:::::",
-	"       :::::                        :::::::::::::",
-	"      ::::::::                      :::::::::::::",
-	"     ::::::::::::        :::::::::: :::::::::::::",
-	"   :::::::::::::::      ::::::::::: :::::::::::::",
+	"       O::::                        :::::::::::::",
+	"      OO::::::                      :::::::::::::",
+	"     ::::::::::::        ::OO:::::: :::::::::::::",
+	"   :O:::::::::::::      ::::::::::: :::::::::::::",
 	"  ::::::::::::::::      ::::::::::: :::::::::::::",
 	"  ::::::::::::::::      ::::::::::: PPPPP::",
 	"  :::::::X::::::::      ::::::::::: PPPPP::",
