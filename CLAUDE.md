@@ -145,7 +145,7 @@ are listed back to front. The layout sets `paint_only_walls`: walls no painting 
 camera-side walls are not drawn at all (they still block), so near edges are the painted
 lip dropping into the dark, as in Hades. Tier 4, unlocked by the Phlegethon's portal;
 `GradeLut` preset `cocytus` (icy teal shadows, silver highlights, gentle contrast); the
-unpainted kit is tinted cold blue. The bot clears it (about 7.5 minutes).
+unpainted kit is tinted cold blue. The bot clears it (about 7-9 minutes).
 
 **Path guide (2026-11-28, the owner found the branching Phlegethon "super confusing"):**
 between fights a trail of gold chevrons on the floor (`PathGuide`, `src/vfx/path_guide.gd`,
