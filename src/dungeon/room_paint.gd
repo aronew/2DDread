@@ -61,6 +61,9 @@ static func apply(paths: Array, d: Dungeon) -> Array:
 	# walls, columns and props draw the painting that shows at their base: where paintings
 	# overlap (room 4's upper and lower halves), the topmost one with something painted there
 	var with_walls := out.filter(func(r): return r.paints_walls)
+	if d.paint_only_walls:
+		for rp in out:
+			rp._cut_mat.set_shader_parameter("paint_only", true)
 	var kit_tint := _kit_tint(out)
 	for c in d.block_nodes:
 		# walls the game added around rooms (ENCLOSE) only draw paintings made with them;

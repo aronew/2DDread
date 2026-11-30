@@ -166,6 +166,13 @@ for k, n in enumerate(names):
         wall_hit = ot & (hm >= 0) & (t <= hm * HPX * d + 2)
         keep |= wall_hit
         keep |= ot & ~other_floor
+    # the painted black void, wherever it is (also enclosed by kept walls, where the
+    # importer's border flood-fill can't reach it): big near-black regions, not ink lines
+    rgb = np.asarray(im)[:, :, :3]
+    dark = Image.fromarray(((rgb.max(-1) < 16) * 255).astype(np.uint8))
+    k9 = int(9 * SCALE) | 1
+    void = dark.filter(ImageFilter.MinFilter(k9)).filter(ImageFilter.MaxFilter(k9)).filter(ImageFilter.MaxFilter(3))
+    keep &= np.asarray(void) < 128
     alpha = Image.fromarray((keep * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.5 * SCALE))
     al = np.minimum(np.asarray(alpha), np.asarray(im)[:, :, 3])
     out = np.asarray(im).copy()
