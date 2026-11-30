@@ -31,10 +31,13 @@ const SHORES := {
 }
 
 
-## The frozen shore (Cocytus; its id was "forge" before the re-theme): black ice, wailing
-## vents and the frost / shatter loop are built here (_build_frost).
-func is_frozen_shore() -> bool:
-	return level_kind in ["forge", "cocytus"]
+## The frozen shore (Cocytus; still "forge" in older builds): snow, cold fog, a frosted
+## vignette and the `cocytus` grade, and kills shatter into ice (FrostAtmosphere, FrostFX).
+## The one place the shore's id is checked for its look. --no-frost turns it off (A/B).
+func is_frozen_shore(kind := "") -> bool:
+	if OS.get_cmdline_user_args().has("--no-frost"):
+		return false   # dev: the shore without its frozen air and ice kills, to compare
+	return (kind if kind != "" else level_kind) in ["forge", "cocytus"]
 
 
 ## What bone nests breed on this shore (hellhounds in the temple, Cinder Hounds in the Phlegethon).
@@ -53,6 +56,8 @@ var _bench_until := 0.0
 var _bench_start_frames := 0
 var _bench_start_ms := 0
 var _t := 0.0
+var _motes: AmbientMotes
+var _fog: GroundFog
 
 
 func _ready() -> void:
@@ -76,8 +81,10 @@ func _ready() -> void:
 	add_child(_cm)
 	camera = GameCamera.new()
 	add_child(camera)
-	camera.add_child(AmbientMotes.new())
-	camera.add_child(GroundFog.new())
+	_motes = AmbientMotes.new()
+	camera.add_child(_motes)
+	_fog = GroundFog.new()
+	camera.add_child(_fog)
 	player = Player.new()
 	player.name = "Player"
 	var plight := PointLight2D.new()
@@ -95,6 +102,7 @@ func _ready() -> void:
 	post = PostFX.new()
 	add_child(post)
 	_apply_grade()
+	_apply_mood()
 	hud = HUD.new()
 	add_child(hud)
 	Events.player_died.connect(_on_player_died)
@@ -113,7 +121,7 @@ func _ready() -> void:
 	if Game.in_hub:
 		Events.message.emit("THE LAST OBOL", Color(0.55, 1.0, 0.8))
 	elif SHORES.has(level_kind) and level_kind != "temple":
-		Events.message.emit("%s · DEPTH %d" % [String(SHORES[level_kind]["name"]).to_upper(), Game.depth], Color(1.0, 0.6, 0.3))
+		Events.message.emit("%s · DEPTH %d" % [String(SHORES[level_kind]["name"]).to_upper(), Game.depth], _shore_color())
 	else:
 		Events.message.emit("DEPTH %d" % Game.depth, Color(0.85, 0.9, 1.0))
 
@@ -160,6 +168,7 @@ func build_level() -> void:
 	dungeon = Dungeon.new()
 	dungeon.name = "Dungeon"
 	level_root.add_child(dungeon)
+	VFX.frost = is_frozen_shore()   # before VFX.setup: the frost pools are made only there
 	decals = _layer("Decals", -12)
 	hazards = _layer("Hazards", -11)
 	entities = _layer("Entities", 0)
@@ -261,6 +270,11 @@ func build_level() -> void:
 		hub.setup(entities)
 		if OS.get_cmdline_user_args().has("--paint-guide"):
 			hub.hide_figures()   # guides show the room only: Charon, the souls and the drawn props stay out
+	if VFX.frost and not OS.get_cmdline_user_args().has("--paint-guide"):
+		var fa := FrostAtmosphere.new()
+		fa.name = "FrostAtmosphere"
+		level_root.add_child(fa)
+		fa.setup_level(dungeon, layout["rooms"], decals)
 	if camera:
 		camera.snap()
 
@@ -297,6 +311,11 @@ func _layout() -> Dictionary:
 	var paints: Array = LayoutTemple.PAINTS_V3 if OS.get_cmdline_user_args().has("--paint-set=v3") else LayoutTemple.PAINTS
 	return {"map": LayoutTemple.MAP, "rooms": LayoutTemple.ROOMS, "paints": paints,
 		"terraces": LayoutTemple.TERRACES, "enclose": LayoutTemple.ENCLOSE, "geysers": LayoutTemple.GEYSERS}
+
+
+## The colour a shore's name is announced in: ember orange, or ice blue on the frozen shore.
+func _shore_color() -> Color:
+	return Color(0.6, 0.88, 1.0) if is_frozen_shore() else Color(1.0, 0.6, 0.3)
 
 
 func _layer(n: String, z: int) -> Node2D:
@@ -367,6 +386,8 @@ func _warm_up() -> void:
 				GlowMat.get_mat(sh, Color(1.0, 0.22, 0.18, 0.6))
 	for k in ["sparks", "embers", "electric", "smoke", "blood", "gibs", "debris"]:
 		VFX.emit(k, Vector2(-100000, -100000), 0.0, Color(1, 1, 1, 0), 0.05)
+	if VFX.frost:
+		FrostFX.warm_up()
 
 ## Applies Game.gfx (preset) to every renderer-facing system.
 func apply_graphics() -> void:
@@ -482,15 +503,36 @@ func _apply_grade() -> void:
 	if post == null:
 		return
 	var g := "hub" if level_kind == "hub" else (level_kind if GradeLut.PRESETS.has(level_kind) else "temple")
+	if is_frozen_shore():
+		g = "cocytus"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--grade="):
 			g = a.substr(8)
 	post.set_grade(g)
 
 
-## Leave the hub on the ferry for a shore at a depth.
+## The air of where we are: on the frozen shore the warm motes give way to snow
+## (FrostAtmosphere, built with the level), the fog goes cold, the vignette frosts and the
+## ambient cools a touch; everywhere else the defaults.
+func _apply_mood() -> void:
+	var cold := is_frozen_shore()
+	if _motes:
+		_motes.set_frost(cold)
+	if _fog:
+		_fog.set_cold(cold)
+	if post:
+		post.set_frost(1.0 if cold else 0.0)
+	if _cm:
+		_cm.color = Color(0.88, 0.93, 1.0) if cold else AMBIENT
+
+
+## Leave the hub on the ferry for a shore at a depth. The arrival flash is the shore's
+## colour: soul-green, or a long cold blue on the frozen shore.
 func sail(depth: int, shore := "temple") -> void:
-	VFX.screen_flash(Color(0.45, 1.0, 0.75, 0.9), 0.6)
+	if is_frozen_shore(shore):
+		VFX.screen_flash(Color(0.55, 0.82, 1.0, 0.95), 0.85)
+	else:
+		VFX.screen_flash(Color(0.45, 1.0, 0.75, 0.9), 0.6)
 	Audio.play("level_up")
 	Meta.save()
 	_go(shore, depth)
@@ -513,6 +555,7 @@ func _rebuild() -> void:
 	level_root.free()
 	build_level()
 	_apply_grade()
+	_apply_mood()
 	player.build.recalc()
 	player.on_stats_changed()
 	player.hp = player.max_hp
@@ -522,7 +565,7 @@ func _rebuild() -> void:
 	if Game.in_hub:
 		Events.message.emit("THE LAST OBOL", Color(0.55, 1.0, 0.8))
 	else:
-		Events.message.emit("%s · DEPTH %d" % [String(SHORES.get(level_kind, {"name": "the underworld"})["name"]).to_upper(), Game.depth], Color(1.0, 0.6, 0.3))
+		Events.message.emit("%s · DEPTH %d" % [String(SHORES.get(level_kind, {"name": "the underworld"})["name"]).to_upper(), Game.depth], _shore_color())
 
 
 func _parse_args() -> void:
@@ -688,6 +731,21 @@ func _parse_args() -> void:
 				var g: Vector2 = player.gpos + Vector2(Iso.m(-6.0 + k * 2.0), Iso.m(-2.5 + (k % 2) * 1.5))
 				VFX.muzzle(Iso.lift(g, 1.2), Vector2(1, 0.25).normalized(), {"color": d.muzzle_color, "scale": d.muzzle_scale,
 					"wide": d.muzzle_wide, "light": 0.0, "range": 3.5 + d.muzzle_scale * 2.0})
+			)
+	if opts.has("frost-test"):
+		# dev: at N s, three ice-shatter kills (small, big, elite-sized) and a row of frost
+		# impacts in front of the player, then time stops 0.12 s later (mid-burst), to look
+		# at them still. Frozen shore only (VFX.frost).
+		get_tree().create_timer(float(opts["frost-test"])).timeout.connect(func():
+			if not VFX.frost:
+				return
+			var p0: Vector2 = player.gpos
+			FrostFX.shatter(p0 + Vector2(Iso.m(-3.5), Iso.m(-1.0)), 0.5, 1.0, Vector2(-1, -0.3).normalized(), false)
+			FrostFX.shatter(p0 + Vector2(Iso.m(2.5), Iso.m(-3.0)), 1.0, 2.0, Vector2(0.6, -1).normalized(), true)
+			FrostFX.shatter(p0 + Vector2(Iso.m(3.5), Iso.m(2.5)), 1.1, 2.6, Vector2(1, 0.2).normalized(), true)
+			for k in 3:
+				VFX.impact(p0 + Vector2(Iso.m(-2.0 + k * 1.5), Iso.m(3.0)), 1.0, Vector2(-1, 0), ["flesh", "armor", "metal"][k])
+			get_tree().create_timer(0.12, true, false, true).timeout.connect(func(): Engine.time_scale = 0.002)
 			)
 	if opts.has("open-exit") and portal:
 		portal.activate()   # dev: open the descent portal now (to look at it)

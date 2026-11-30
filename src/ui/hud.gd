@@ -142,10 +142,14 @@ class HudDraw extends Control:
 	func _process(dt: float) -> void:
 		_t += dt
 		_hint_t -= dt
+		# the controls line never shows during a fight
+		var dir = Game.world.director if Game.world else null
+		if dir != null and dir.active != null:
+			_hint_t = minf(_hint_t, 0.0)
 		_souls_pulse = maxf(0.0, _souls_pulse - dt * 3.0)
 		for m in messages:
 			m["t"] += dt
-		messages = messages.filter(func(m): return m["t"] < 3.2)
+		messages = messages.filter(func(m): return m["t"] < MSG_LIFE)
 		if messages.size() > 3:
 			messages = messages.slice(messages.size() - 3)
 		for f in feed:
@@ -475,16 +479,19 @@ class HudDraw extends Control:
 			s += "  ·  %d nests" % r.nests_alive()
 		_text(Vector2(pr.position.x, pr.end.y + 22), s, 15, Color(1.0, 0.5, 0.42), font, HORIZONTAL_ALIGNMENT_RIGHT, pr.size.x - 6)
 
+	## Banners (shore and room names) sit high, clear of the fight, and fade out fast.
+	const MSG_LIFE := 2.1
+
 	func _draw_messages(vs: Vector2) -> void:
-		var y := vs.y * 0.2
+		var y := vs.y * 0.095
 		for m in messages:
 			var t: float = m["t"]
-			var a := clampf(t / 0.15, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
+			var a := clampf(t / 0.12, 0.0, 1.0) * clampf((MSG_LIFE - t) / 0.5, 0.0, 1.0)
 			var sc := 1.0 + maxf(0.0, 0.25 - t) * 1.2
 			var c: Color = m["c"]
 			c.a = a
-			_text(Vector2(0, y), m["text"], int(42 * sc), c, bold, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 8)
-			y += 56
+			_text(Vector2(0, y), m["text"], int(36 * sc), c, bold, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 8)
+			y += 46
 
 	func _draw_feed(vs: Vector2) -> void:
 		var y := 340.0

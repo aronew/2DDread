@@ -64,6 +64,7 @@ const SFX := {
 	"vent_wail": [-7.0, 0.06, 0.3, 2],
 	"frost_burst": [-6.0, 0.08, 0.2, 2],
 	"ice_skid": [-14.0, 0.15, 0.12, 1],
+	"ice_shatter_big": [-3.0, 0.08, 0.1, 3],   # the frozen shore's big kills (FrostFX)
 }
 
 var _streams := {}

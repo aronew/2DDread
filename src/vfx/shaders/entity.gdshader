@@ -76,7 +76,8 @@ void fragment() {
 		}
 	}
 	c.rgb = mix(c.rgb, c.rgb * tint.rgb * 1.7 + tint.rgb * 0.08, tint_amount);
-	c.rgb = mix(c.rgb, flash_color.rgb * 1.6, flash);
+	// the flash never covers the ink outline (tex.a ~ 0 there), so the silhouette stays inked
+	c.rgb = mix(c.rgb, flash_color.rgb * 1.6, flash * smoothstep(0.35, 0.9, tex.a));
 	if (dissolve > 0.0) {
 		float n = texture(noise_tex, UV * noise_scale).r;
 		float edge = n - dissolve;
