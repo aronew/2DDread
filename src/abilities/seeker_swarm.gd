@@ -62,6 +62,8 @@ func _launch(p, i: int) -> void:
 	q.width = 4.0
 	q.radius = Iso.m(0.3)
 	q.homing_turn = 7.5
+	# targets can die (and be freed: shattered bodies on Cocytus go at once) between launches
+	_targets = _targets.filter(func(t): return is_instance_valid(t) and t.alive)
 	if not _targets.is_empty():
 		q.homing = _targets[i % _targets.size()]
 	else:
